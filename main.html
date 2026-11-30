@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ScoreZone - Ekstraklasa</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
     * { box-sizing: border-box; }
   body { font-family: Arial, sans-serif; background: #111; color: #fff; margin: 0; padding: 15px; }
@@ -52,26 +51,24 @@
   select.inputTxt { appearance: auto; }
   .autoInfo { font-size: 12px; color: #22ff88; text-align: center; margin-bottom: 10px; }
   .offlineInfo { font-size: 12px; color: #ffcc00; text-align: center; margin-bottom: 10px; display: none; }
-  .syncBadge { font-size: 11px; background: #0e2a1d; border: 1px solid #22ff88; color: #22ff88; padding: 4px 8px; border-radius: 20px; }
 </style>
 </head>
 <body>
 
 <div class="top">
-  <h1>Score<span>Zone</span></h1>
+  <h1>Score<span>Zone</span> ⚽</h1>
   <div class="topBtns">
-    <span class="syncBadge" id="syncBadge">● SYNC: ON</span>
-    <a class="btnDonate" id="donateBtn" href="https://tipply.pl/u/twoj-nick" target="_blank">Wesprzyj</a>
+    <a class="btnDonate" id="donateBtn" href="https://tipply.pl" target="_blank">💰 Wesprzyj</a>
     <button onclick="wyloguj()">Wyloguj</button>
   </div>
 </div>
 
 <div class="wrap">
   <p style="text-align:center;color:#aaa;margin:5px 0;">
-    Witaj, <b id="nick" style="color:#fff"></b> | Ekstraklasa | <span id="graczyCount"></span>
+    Witaj, <b id="nick" style="color:#fff"></b> | Ekstraklasa 🇵🇱
   </p>
-  <div class="autoInfo" id="autoInfo">Auto-punkty włączone - Trafiony typ 1X2 = 1 pkt - Obstawianie zamyka się o godzinie meczu - Wspólna baza dla wszystkich</div>
-  <div class="offlineInfo" id="offlineInfo">Jesteś OFFLINE - punkty i tak się zaliczają! Jak wróci internet, wszystko się zsynchronizuje.</div>
+  <div class="autoInfo" id="autoInfo">🤖 Auto-punkty włączone • Trafiony typ 1X2 = 1 pkt • Obstawianie zamyka się o godzinie meczu</div>
+  <div class="offlineInfo" id="offlineInfo">📴 Jesteś OFFLINE - punkty i tak się zaliczają! Jak wróci internet, wszystko się zsynchronizuje.</div>
 
   <div class="tabs">
     <button id="tMecze" class="active" onclick="pokazTab('mecze')">Mecze</button>
@@ -82,13 +79,12 @@
 
   <div id="tabMecze">
     <div id="adminMecze"></div>
-    <div id="listaMeczow" style="text-align:center;color:#aaa;">Ładuję mecze z wspólnej bazy...</div>
+    <div id="listaMeczow" style="text-align:center;color:#aaa;">Ładuję mecze...</div>
   </div>
 
   <div id="tabRanking" style="display:none;">
     <div id="adminInfo"></div>
     <div class="card"><div id="rankingLista">Brak danych</div></div>
-    <button class="btnDark" onclick="pokazRanking()">Odśwież tabelę (wszyscy gracze)</button>
   </div>
 
   <div id="tabMoje" style="display:none;">
@@ -97,19 +93,19 @@
 
   <div id="tabTabele" style="display:none;">
     <div class="card">
-      <h3>Stwórz własną ligę</h3>
-      <p class="small">Np. Liga z kumplami, Klasa 8B. Dostaniesz kod do zaproszenia. Bez limitu osób!</p>
+      <h3>➕ Stwórz własną ligę</h3>
+      <p class="small">Np. „Liga z kumplami", „Klasa 8B". Dostaniesz kod do zaproszenia.</p>
       <input class="inputTxt" id="nazwaTabeli" placeholder="Nazwa ligi, np. Liga Kumpli">
       <button class="btnGreen" onclick="stworzTabele()">Stwórz ligę</button>
     </div>
     <div class="card">
-      <h3>Dołącz do ligi</h3>
+      <h3>🔑 Dołącz do ligi</h3>
       <p class="small">Wpisz kod który dostałeś od kumpla.</p>
       <input class="inputTxt" id="kodDolacz" placeholder="Kod, np. ABC123">
       <button class="btnDark" onclick="dolaczDoTabeli()">Dołącz</button>
     </div>
     <div class="card">
-      <h3>Twoje ligi</h3>
+      <h3>📋 Twoje ligi</h3>
       <div id="listaTabel">Nie masz jeszcze żadnej ligi</div>
     </div>
     <div class="card" id="szczegolyTabeli" style="display:none;">
@@ -123,73 +119,60 @@
 </div>
 
 <script>
-  const SUPABASE_URL = "https://rzwrkaxkaejniywxjxyq.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_u_OyFkifaEC6zLeZpRnogw_Eu12g9TD";
-  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-  const DONATE_LINK = "https://tipply.pl/u/twoj-nick";
+  const DONATE_LINK = "https://tipply.pl";
   document.getElementById("donateBtn").href = DONATE_LINK;
 
   let user = JSON.parse(localStorage.getItem("scorezone_user") || "null");
   if (!user) window.location.href = "index.html";
   document.getElementById("nick").innerText = user.nickname;
 
-  const ADMIN_EMAILS = ["szczepanelo3200@gmail.com", "jszczepaniuk@icloud.com"];
-  let czyAdmin = ADMIN_EMAILS.includes((user.email || "").toLowerCase().trim());
-
-  // Przy wejściu dopisz siebie do chmury - bez tego nie byłoby Cię w tabeli
-  (async () => {
-    try {
-      await sb.from('scorezone_users').upsert({ email: user.email.toLowerCase(), nickname: user.nickname });
-      await sb.from('scorezone_points').upsert({ email: user.email.toLowerCase(), points: 0 }, { onConflict: 'email' });
-    } catch(e) {
-      console.log("sync user", e.message);
-    }
-  })();
+  let wszyscyUsers = JSON.parse(localStorage.getItem("scorezone_users") || "[]");
+  let czyAdmin = false;
+  let adminEmail = wszyscyUsers.length ? wszyscyUsers[0].email : user.email;
+  if (wszyscyUsers.length === 0) czyAdmin = true;
+  else if (wszyscyUsers[0].email === user.email) czyAdmin = true;
+  else if (user.nickname.toLowerCase() === "admin") czyAdmin = true;
 
   function wyloguj() {
     localStorage.removeItem("scorezone_user");
     window.location.href = "index.html";
   }
 
-  function aktualizujStatusOffline() {
+  // ============ OFFLINE ============
+  function aktualizujStatusOffline(){
     let el = document.getElementById("offlineInfo");
-    let badge = document.getElementById("syncBadge");
-    if (!navigator.onLine) {
+    if(!navigator.onLine){
       el.style.display = "block";
-      badge.innerText = "○ OFFLINE - zapisuję lokalnie";
-      badge.style.color = "#ffcc00";
-      badge.style.borderColor = "#ffcc00";
+      el.innerText = "📴 Jesteś OFFLINE - punkty i tak się zaliczają! Jak wróci internet, wszystko się zsynchronizuje.";
     } else {
       el.style.display = "none";
-      badge.innerText = "● SYNC: ON - wspólna baza";
     }
   }
-  window.addEventListener("online", () => {
+  window.addEventListener("online", ()=>{
     aktualizujStatusOffline();
+    document.getElementById("autoInfo").innerText = "✅ Wróciłeś online! Synchronizuję punkty...";
+    // synchronizacja offline -> online
     syncOffline();
     sprawdzWynikiAutomatycznie();
+    setTimeout(()=>{ document.getElementById("autoInfo").innerText = "🤖 Auto-punkty włączone • Trafiony typ 1X2 = 1 pkt • Obstawianie zamyka się o godzinie meczu"; }, 3000);
   });
   window.addEventListener("offline", aktualizujStatusOffline);
   aktualizujStatusOffline();
 
-  function zapiszDoKolejkiOffline(meczId, typ) {
+  // Kolejka offline - typy obstawione bez neta
+  function zapiszDoKolejkiOffline(meczId, typ){
     let q = JSON.parse(localStorage.getItem("scorezone_offline_queue") || "[]");
     q = q.filter(x => !(x.email === user.email && x.meczId === meczId));
     q.push({ email: user.email, meczId: meczId, typ: typ, czas: new Date().toISOString() });
     localStorage.setItem("scorezone_offline_queue", JSON.stringify(q));
   }
-
-  async function syncOffline() {
+  function syncOffline(){
     let q = JSON.parse(localStorage.getItem("scorezone_offline_queue") || "[]");
-    if (!q.length) return;
-    for (let item of q) {
-      if (item.email === user.email) {
-        try {
-          await sb.from('scorezone_picks').upsert({ email: item.email.toLowerCase(), match_id: item.meczId, pick: item.typ });
-        } catch(e) {}
-      }
-    }
+    if(!q.length) return;
+    // wszystkie typy z kolejki są już w localStorage, więc tylko czyścimy kolejkę i przeliczamy
+    let t = pobierzTypy();
+    q.forEach(item => { if(item.email === user.email) t[item.meczId] = item.typ; });
+    zapiszTypy(t);
     localStorage.setItem("scorezone_offline_queue", JSON.stringify([]));
     przeliczAuto();
     rysujMecze();
@@ -197,516 +180,452 @@
 
   function pokazTab(k) {
     let tabs = ["mecze", "ranking", "moje", "tabele"];
-    tabs.forEach(t => {
-      document.getElementById("tab" + t[0].toUpperCase() + t.slice(1)).style.display = t === k ? "block" : "none";
-      document.getElementById("t" + t[0].toUpperCase() + t.slice(1)).classList.toggle("active", t === k);
-    });
-    if (k === "ranking") pokazRanking();
-    if (k === "moje") pokazMoje();
-    if (k === "tabele") pokazTabele();
-  }
-
-  let typyCache = {};
-  function kluczTypu() {
-    return "scorezone_typy_1X2_" + user.email;
-  }
-  function pobierzTypy() {
-    return typyCache;
-  }
-  function zapiszTypy(t) {
-    typyCache = t;
-    localStorage.setItem(kluczTypu(), JSON.stringify(t));
-  }
-
-  function liczPunkty(typ, wynikTyp) {
-    if (!typ || !wynikTyp) return 0;
-    return typ === wynikTyp ? 1 : 0;
-  }
-
-  function nazwaTypu(typ, m) {
-    if (typ === "1") return "Wygrana: " + m.teams.home.name;
-    if (typ === "2") return "Wygrana: " + m.teams.away.name;
-    if (typ === "X") return "Remis";
-    return typ;
-  }
-
-  function wynikTypZGoli(gh, ga) {
-    if (gh === null || ga === null || gh === undefined || ga === undefined) return null;
-    if (gh > ga) return "1";
-    if (gh < ga) return "2";
-    return "X";
-  }
-
-  function czyMoznaObstawiac(m) {
-    if (m.fixture.status.short === "FT") return false;
-    return new Date() < new Date(m.fixture.date);
-  }
-
-  async function zmienPunkty(email, delta) {
-    if (!czyAdmin) return;
-    try {
-      const { data } = await sb.from('scorezone_points').select('*').eq('email', email.toLowerCase()).single();
-      const nowa = Math.max(0, (data?.points || 0) + delta);
-      await sb.from('scorezone_points').upsert({ email: email.toLowerCase(), points: nowa });
-    } catch(e) {
-      alert("Błąd zapisu punktów: " + e.message);
-    }
-    pokazRanking();
-    if (wybranaTabelaId) pokazSzczegolyTabeli(wybranaTabelaId);
-  }
-
-  async function ustawPunkty(email, val) {
-    if (!czyAdmin) return;
-    await sb.from('scorezone_points').upsert({ email: email.toLowerCase(), points: Math.max(0, parseInt(val) || 0) });
-    pokazRanking();
-  }
-
-  async function przeliczAuto() {
-    try {
-      const { data: allPicks } = await sb.from('scorezone_picks').select('*');
-      const { data: allPoints } = await sb.from('scorezone_points').select('*');
-      let pointsMap = {};
-      (allPoints || []).forEach(p => pointsMap[p.email] = p.points);
-      let przeliczone = JSON.parse(localStorage.getItem("scorezone_przeliczone_1X2") || "{}");
-      let zmieniono = false;
-      for (let m of meczeCache) {
-        if (m.fixture.status.short !== "FT") continue;
-        let wynikTyp = wynikTypZGoli(m.goals.home, m.goals.away);
-        if (!wynikTyp) continue;
-        let picksForMatch = (allPicks || []).filter(p => String(p.match_id) === String(m.fixture.id));
-        for (let p of picksForMatch) {
-          let klucz = p.email + "_" + m.fixture.id;
-          if (przeliczone[klucz]) continue;
-          let pkt = liczPunkty(p.pick, wynikTyp);
-          if (pkt > 0) {
-            pointsMap[p.email] = (pointsMap[p.email] || 0) + pkt;
-            await sb.from('scorezone_points').upsert({ email: p.email, points: pointsMap[p.email] });
-          }
-          przeliczone[klucz] = true;
-          zmieniono = true;
-        }
-      }
-      if (zmieniono) localStorage.setItem("scorezone_przeliczone_1X2", JSON.stringify(przeliczone));
-    } catch(e) {
-      console.log("przeliczAuto", e.message);
-    }
-  }
-
-  let wybranaTabelaId = null;
-
-  function generujKod() {
-    let znaki = "ABCDEFGHJKLMNPQRSTUVWXYZ123456789";
-    let kod = "";
-    for (let i = 0; i < 6; i++) kod += znaki[Math.floor(Math.random() * znaki.length)];
-    return kod;
-  }
-
-  async function stworzTabele() {
-    let nazwa = document.getElementById("nazwaTabeli").value.trim();
-    if (!nazwa) {
-      alert("Wpisz nazwę ligi");
-      return;
-    }
-    let kod = generujKod();
-    let czlonkowie = [user.email.toLowerCase()];
-    ADMIN_EMAILS.forEach(ae => {
-      if (!czlonkowie.includes(ae)) czlonkowie.push(ae);
-    });
-    const { data, error } = await sb.from('scorezone_leagues').insert({ name: nazwa, code: kod, owner_email: user.email.toLowerCase(), members: czlonkowie }).select().single();
-    if (error) return alert("Błąd: " + error.message);
-    document.getElementById("nazwaTabeli").value = "";
-    alert("Stworzyłeś ligę '" + nazwa + "'! Kod: " + kod);
-    pokazTabele();
-    pokazSzczegolyTabeli(data.id);
-  }
-
-  async function dolaczDoTabeli() {
-    let kod = document.getElementById("kodDolacz").value.trim().toUpperCase();
-    if (!kod) {
-      alert("Wpisz kod");
-      return;
-    }
-    const { data } = await sb.from('scorezone_leagues').select('*').eq('code', kod).single();
-    if (!data) {
-      alert("Nie ma ligi o takim kodzie");
-      return;
-    }
-    if (data.members.includes(user.email.toLowerCase())) {
-      alert("Już jesteś w tej lidze");
-      pokazSzczegolyTabeli(data.id);
-      return;
-    }
-    await sb.from('scorezone_leagues').update({ members: [...data.members, user.email.toLowerCase()] }).eq('id', data.id);
-    document.getElementById("kodDolacz").value = "";
-    alert("Dołączyłeś do '" + data.name + "'");
-    pokazTabele();
-    pokazSzczegolyTabeli(data.id);
-  }
-
-  async function usunTabele(id) {
-    const { data: t } = await sb.from('scorezone_leagues').select('*').eq('id', id).single();
-    if (!t) return;
-    if (t.owner_email !== user.email.toLowerCase() && !czyAdmin) {
-      alert("Tylko właściciel ligi może ją usunąć");
-      return;
-    }
-    if (!confirm("Na pewno usunąć ligę '" + t.name + "'?")) return;
-    await sb.from('scorezone_leagues').delete().eq('id', id);
-    if (wybranaTabelaId === id) {
-      wybranaTabelaId = null;
-      document.getElementById("szczegolyTabeli").style.display = "none";
-    }
-    alert("Liga usunięta");
-    pokazTabele();
-  }
-
-  async function wyjdzZTabeli(id) {
-    if (!confirm("Na pewno wyjść z tej ligi?")) return;
-    const { data: t } = await sb.from('scorezone_leagues').select('*').eq('id', id).single();
-    if (!t) return;
-    await sb.from('scorezone_leagues').update({ members: t.members.filter(e => e !== user.email.toLowerCase()) }).eq('id', id);
-    wybranaTabelaId = null;
-    document.getElementById("szczegolyTabeli").style.display = "none";
-    pokazTabele();
-  }
-
-  async function pokazTabele() {
-    const { data: tabele } = await sb.from('scorezone_leagues').select('*').order('id', { ascending: false }).limit(200);
-    let moje = (tabele || []).filter(t => t.members.includes(user.email.toLowerCase()) || czyAdmin);
-    if (!moje.length) {
-      document.getElementById("listaTabel").innerHTML = "Nie masz jeszcze żadnej ligi. Stwórz swoją albo dołącz kodem.";
-      return;
-    }
-    document.getElementById("listaTabel").innerHTML = moje.map(t => `
-      <div class="tabelaBox ${wybranaTabelaId === t.id ? "active" : ""}" onclick="pokazSzczegolyTabeli(${t.id})">
-        <b>${t.name}</b> <span class="small">- ${t.members.length} graczy - Kod: ${t.code}</span>
-        <div class="small">Kliknij żeby zobaczyć ranking</div>
-        <div style="margin-top:8px;display:flex;gap:6px;">
-          <button class="btnRed" style="padding:6px 10px;font-size:12px;" onclick="event.stopPropagation(); usunTabele(${t.id})">Usuń ligę</button>
-          ${t.owner_email !== user.email.toLowerCase() ? `<button class="btnDark" style="padding:6px 10px;font-size:12px;width:auto;" onclick="event.stopPropagation(); wyjdzZTabeli(${t.id})">Wyjdź</button>` : ""}
-        </div>
-      </div>`).join('');
-  }
-
-  async function pokazSzczegolyTabeli(id) {
-    wybranaTabelaId = id;
-    const { data: t } = await sb.from('scorezone_leagues').select('*').eq('id', id).single();
-    if (!t) return;
-    const { data: users } = await sb.from('scorezone_users').select('*');
-    const { data: punkty } = await sb.from('scorezone_points').select('*');
-    let pmap = {};
-    (punkty || []).forEach(p => pmap[p.email] = p.points);
-    let lista = t.members.map(email => {
-      let u = (users || []).find(x => x.email === email);
-      return { nick: u ? u.nickname : email, email, pkt: pmap[email] || 0 };
-    }).sort((a, b) => b.pkt - a.pkt);
-    document.getElementById("szczegolyTabeli").style.display = "block";
-    document.getElementById("nazwaWybranej").innerText = t.name;
-    document.getElementById("kodWybranej").innerHTML = `<div class="kod">KOD ZAPROSZENIA: ${t.code}</div><p class="small" style="text-align:center">Wyślij ten kod kumplom, żeby dołączyli - bez limitu osób</p>`;
-    document.getElementById("czlonkowieWybranej").innerText = "Gracze (" + lista.length + "): " + lista.map(x => x.nick).join(", ");
-    document.getElementById("rankingWybranej").innerHTML = lista.map((x, i) => `<div class="row"><span>${i + 1}. ${x.nick} ${x.nick === user.nickname ? "(Ty)" : ""} <span class="small">${x.email === t.owner_email ? "właściciel" : ""}</span></span><b>${x.pkt} pkt</b></div>`).join('');
-    document.getElementById("akcjeTabeli").innerHTML = (t.owner_email === user.email.toLowerCase() || czyAdmin)
-      ? `<button class="btnRed" style="width:100%;padding:11px;" onclick="usunTabele(${t.id})">Usuń tę ligę</button>`
-      : `<button class="btnDark" onclick="wyjdzZTabeli(${t.id})">Wyjdź z ligi</button>`;
-    pokazTabele();
-  }
-
-  let meczeCache = [];
-  const DRUZYNY = ["Legia Warszawa","Jagiellonia Białystok","Lech Poznań","Raków Częstochowa","Górnik Zabrze","Wisła Kraków","Pogoń Szczecin","GKS Katowice","Widzew Łódź","Zagłębie Lubin","Piast Gliwice","Cracovia","Motor Lublin","Radomiak Radom","Korona Kielce","Wisła Płock","Śląsk Wrocław","Wieczysta Kraków"];
-
-  function domyslneMecze() {
-    let mecze = [
-      ["Raków Częstochowa","Piast Gliwice","2026-11-27T18:00:00"],
-      ["Górnik Zabrze","Wisła Płock","2026-11-27T20:30:00"],
-      ["Widzew Łódź","Zagłębie Lubin","2026-11-28T14:45:00"],
-      ["Śląsk Wrocław","GKS Katowice","2026-11-28T17:30:00"],
-      ["Wisła Kraków","Motor Lublin","2026-11-28T20:15:00"],
-      ["Lech Poznań","Pogoń Szczecin","2026-11-29T14:45:00"],
-      ["Legia Warszawa","Wieczysta Kraków","2026-11-29T17:30:00"],
-      ["Jagiellonia Białystok","Radomiak Radom","2026-11-29T20:15:00"],
-      ["Korona Kielce","Cracovia","2026-11-30T19:00:00"],
-      ["Wieczysta Kraków","Korona Kielce","2026-12-04T18:00:00"],
-      ["Zagłębie Lubin","Wisła Kraków","2026-12-04T20:30:00"],
-      ["Cracovia","Widzew Łódź","2026-12-05T14:45:00"],
-      ["Motor Lublin","Lech Poznań","2026-12-05T17:30:00"],
-      ["GKS Katowice","Legia Warszawa","2026-12-05T20:15:00"],
-      ["Radomiak Radom","Raków Częstochowa","2026-12-06T12:15:00"],
-      ["Pogoń Szczecin","Górnik Zabrze","2026-12-06T14:45:00"],
-      ["Piast Gliwice","Jagiellonia Białystok","2026-12-06T17:30:00"],
-      ["Wisła Płock","Śląsk Wrocław","2026-12-07T19:00:00"]
-    ];
-    return mecze.map((p, i) => ({
-      fixture: { id: 2000 + i, date: new Date(p[2]).toISOString(), status: { short: "NS" } },
-      teams: { home: { name: p[0] }, away: { name: p[1] } },
-      goals: { home: null, away: null }
-    }));
-  }
-
-  async function ladujMecze() {
-    try {
-      const { data, error } = await sb.from('scorezone_matches').select('*').order('date').limit(200);
-      if (!error && data && data.length) {
-        meczeCache = data.map(m => ({
-          fixture: { id: m.id, date: m.date, status: { short: m.status || "NS" } },
-          teams: { home: { name: m.home }, away: { name: m.away } },
-          goals: { home: m.home_goals, away: m.away_goals }
-        }));
-      } else {
-        meczeCache = domyslneMecze();
-        for (let m of meczeCache) {
-          await sb.from('scorezone_matches').upsert({ id: m.fixture.id, home: m.teams.home.name, away: m.teams.away.name, date: m.fixture.date, home_goals: null, away_goals: null, status: 'NS' });
-        }
-      }
-    } catch(e) {
-      meczeCache = JSON.parse(localStorage.getItem("scorezone_mecze_PRAWDZIWE") || "null") || domyslneMecze();
-      console.log("offline mecze", e.message);
-    }
-    try {
-      const { data: picks } = await sb.from('scorezone_picks').select('*').eq('email', user.email.toLowerCase());
-      typyCache = {};
-      (picks || []).forEach(p => typyCache[p.match_id] = p.pick);
-      localStorage.setItem(kluczTypu(), JSON.stringify(typyCache));
-    } catch(e) {}
-    meczeCache.sort((a, b) => new Date(a.fixture.date) - new Date(b.fixture.date));
-    await przeliczAuto();
-    rysujMecze();
-    rysujAdminMecze();
-    sprawdzWynikiAutomatycznie();
-    setInterval(sprawdzWynikiAutomatycznie, 60000);
-  }
-
-  function uproscNazwe(n) {
-    return n.toLowerCase().replace(/ą/g,"a").replace(/ć/g,"c").replace(/ę/g,"e").replace(/ł/g,"l").replace(/ń/g,"n").replace(/ó/g,"o").replace(/ś/g,"s").replace(/ź/g,"z").replace(/ż/g,"z").replace(/[^a-z]/g,"");
-  }
-
-  function czyTenSamMecz(meczA, domESPN, goscESPN) {
-    let aDom = uproscNazwe(meczA.teams.home.name);
-    let aGosc = uproscNazwe(meczA.teams.away.name);
-    let bDom = uproscNazwe(domESPN);
-    let bGosc = uproscNazwe(goscESPN);
-    return aDom.slice(0, 4) === bDom.slice(0, 4) && aGosc.slice(0, 4) === bGosc.slice(0, 4);
-  }
-
-  async function sprawdzWynikiAutomatycznie() {
-    if (!navigator.onLine) return;
-    try {
-      let doSprawdzenia = meczeCache.filter(m => m.fixture.status.short !== "FT" && new Date(m.fixture.date) < new Date());
-      if (!doSprawdzenia.length) return;
-      let od = new Date();
-      od.setDate(od.getDate() - 7);
-      let doD = new Date();
-      doD.setDate(doD.getDate() + 1);
-      let fmt = (d) => d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
-      let url = `https://site.api.espn.com/apis/site/v2/sports/soccer/pol.1/scoreboard?dates=${fmt(od)}-${fmt(doD)}`;
-      let r = await fetch(url);
-      let d = await r.json();
-      if (!d.events || !d.events.length) return;
-      let zmieniono = false;
-      d.events.forEach(ev => {
-        let comp = ev.competitions[0];
-        if (!comp.status.type.completed) return;
-        let home = comp.competitors.find(c => c.homeAway === "home");
-        let away = comp.competitors.find(c => c.homeAway === "away");
-        let nasz = meczeCache.find(m => m.fixture.status.short !== "FT" && czyTenSamMecz(m, home.team.displayName, away.team.displayName));
-        if (nasz && home.score != null && away.score != null) {
-          nasz.goals.home = parseInt(home.score);
-          nasz.goals.away = parseInt(away.score);
-          nasz.fixture.status.short = "FT";
-          zmieniono = true;
-          sb.from('scorezone_matches').update({ home_goals: nasz.goals.home, away_goals: nasz.goals.away, status: 'FT' }).eq('id', nasz.fixture.id).then(() => {});
-        }
-      });
-      if (zmieniono) {
-        await przeliczAuto();
-        rysujMecze();
-        document.getElementById("autoInfo").innerText = "Wyniki zaktualizowane automatycznie! Punkty dodane dla wszystkich.";
-      }
-    } catch (e) {
-      console.log("Auto-wyniki chwilowo niedostępne:", e.message);
-    }
-  }
-
-  function rysujAdminMecze() {
-    let box = document.getElementById("adminMecze");
-    if (!czyAdmin) {
-      box.innerHTML = "";
-      return;
-    }
-    let opcje = DRUZYNY.map(d => `<option value="${d}">${d}</option>`).join("");
-    box.innerHTML = `<div class="card adminPanel">
-      <h3>Panel admina - Mecze</h3>
-      <p class="small">Auto-punkty działają same. To jest tylko zapas jakbyś chciał coś poprawić ręcznie.</p>
-      <label class="small">Gospodarze</label><select class="inputTxt" id="admDom">${opcje}</select>
-      <label class="small">Goście</label><select class="inputTxt" id="admGosc">${opcje}</select>
-      <label class="small">Data i godzina</label><input class="inputTxt" type="datetime-local" id="admData">
-      <button class="btnGreen" onclick="adminDodajMecz()">Dodaj mecz</button>
-      <button class="btnDark" onclick="adminPrzywrocKolejke()">Przywróć prawdziwą kolejkę</button>
-    </div>`;
-  }
-
-  async function adminDodajMecz() {
-    let dom = document.getElementById("admDom").value;
-    let gosc = document.getElementById("admGosc").value;
-    let data = document.getElementById("admData").value;
-    if (!data) {
-      alert("Wybierz datę");
-      return;
-    }
-    if (dom === gosc) {
-      alert("Wybierz dwie różne drużyny");
-      return;
-    }
-    let id = Date.now();
-    await sb.from('scorezone_matches').insert({ id, home: dom, away: gosc, date: new Date(data).toISOString(), status: 'NS' });
-    meczeCache.push({ fixture: { id, date: new Date(data).toISOString(), status: { short: "NS" } }, teams: { home: { name: dom }, away: { name: gosc } }, goals: { home: null, away: null } });
-    meczeCache.sort((a, b) => new Date(a.fixture.date) - new Date(b.fixture.date));
-    rysujMecze();
-    alert("Dodano mecz: " + dom + " - " + gosc + " (widzą go wszyscy!)");
-  }
-
-  async function adminPrzywrocKolejke() {
-    if (!confirm("Przywrócić prawdziwą kolejkę?")) return;
-    for (let m of domyslneMecze()) {
-      await sb.from('scorezone_matches').upsert({ id: m.fixture.id, home: m.teams.home.name, away: m.teams.away.name, date: m.fixture.date, home_goals: null, away_goals: null, status: 'NS' });
-    }
-    ladujMecze();
-  }
-
-  async function adminZakonczMecz(id, typ) {
-    let m = meczeCache.find(x => x.fixture.id === id);
-    if (!m) return;
-    if (typ === "1") { m.goals.home = 1; m.goals.away = 0; }
-    if (typ === "X") { m.goals.home = 1; m.goals.away = 1; }
-    if (typ === "2") { m.goals.home = 0; m.goals.away = 1; }
-    m.fixture.status.short = "FT";
-    await sb.from('scorezone_matches').update({ home_goals: m.goals.home, away_goals: m.goals.away, status: 'FT' }).eq('id', id);
-    await przeliczAuto();
-    rysujMecze();
-    alert("Mecz zakończony: " + nazwaTypu(typ, m) + " - punkty policzone dla wszystkich!");
-  }
-
-  async function adminUsunMecz(id) {
-    if (!confirm("Usunąć ten mecz?")) return;
-    await sb.from('scorezone_matches').delete().eq('id', id);
-    meczeCache = meczeCache.filter(x => x.fixture.id !== id);
-    rysujMecze();
-  }
-
-  async function obstaw(id, typ) {
-    let m = meczeCache.find(x => x.fixture.id === id);
-    if (!m) return;
-    if (!czyMoznaObstawiac(m)) {
-      alert("Obstawianie już zamknięte - mecz się zaczął!");
-      rysujMecze();
-      return;
-    }
-    let t = pobierzTypy();
-    t[id] = typ;
-    zapiszTypy(t);
-    if (!navigator.onLine) zapiszDoKolejkiOffline(id, typ);
-    else {
-      try {
-        await sb.from('scorezone_picks').upsert({ email: user.email.toLowerCase(), match_id: id, pick: typ });
-      } catch(e) {
-        zapiszDoKolejkiOffline(id, typ);
-      }
-    }
-    rysujMecze();
-  }
-
-  function rysujMecze() {
-    let typy = pobierzTypy();
-    let html = "";
-    meczeCache.forEach(m => {
-      let id = m.fixture.id;
-      let dom = m.teams.home.name;
-      let gosc = m.teams.away.name;
-      let data = new Date(m.fixture.date).toLocaleString("pl-PL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
-      let kon = m.fixture.status.short === "FT";
-      let mozna = czyMoznaObstawiac(m);
-      let wynikTyp = wynikTypZGoli(m.goals.home, m.goals.away);
-      let wynikTxt = "";
-      // TU JEST NAPRAWA WYNIKU - teraz zawsze pokazuje kto wygrał jak mecz skończony
-      if (kon && wynikTyp) {
-        wynikTxt = "Wynik: " + nazwaTypu(wynikTyp, m) + (m.goals.home !== null ? ` (${m.goals.home}:${m.goals.away})` : "");
-      } else if (kon) {
-        wynikTxt = "Wynik: " + (m.goals.home !== null ? `${m.goals.home}:${m.goals.away}` : "KONIEC");
-      }
-      let moj = typy[id];
-      let txt = "";
-      let pkt = "";
-      if (moj) {
-        txt = `Twój typ: <b>${nazwaTypu(moj, m)}</b>`;
-        if (kon && wynikTyp) {
-          let p = liczPunkty(moj, wynikTyp);
-          pkt = p > 0 ? ` | <span class="pkt">+${p} pkt</span>` : ` | <span style="color:#ff5555">0 pkt</span>`;
-        }
-      } else if (!kon && mozna) {
-        txt = "Nie obstawiłeś - wybierz poniżej";
-      } else if (!kon && !mozna) {
-        txt = "Nie obstawiłeś, a mecz już się zaczął";
-      }
-      let adminHtml = "";
-      if (czyAdmin && !kon) {
-        adminHtml = `<div style="margin-top:10px;border-top:1px dashed #444;padding-top:10px;"><div class="small" style="text-align:center">ADMIN - zapas ręczny:</div><div class="typBtns"><button onclick="adminZakonczMecz(${id},'1')">${dom}<small>Wygrana gospodarzy</small></button><button onclick="adminZakonczMecz(${id},'X')">X<small>Remis</small></button><button onclick="adminZakonczMecz(${id},'2')">${gosc}<small>Wygrana gości</small></button></div><div style="text-align:center;margin-top:8px;"><button class="btnRed" onclick="adminUsunMecz(${id})">Usuń mecz</button></div></div>`;
-      }
-      if (czyAdmin && kon) {
-        adminHtml = `<div style="text-align:center;margin-top:8px;"><button class="btnRed" onclick="adminUsunMecz(${id})">Usuń mecz</button></div>`;
-      }
-      let typowanieHtml = "";
-      if (!kon && mozna) {
-        typowanieHtml = `<div class="typBtns"><button class="${moj === "1" ? "wybrany" : ""}" onclick="obstaw(${id},'1')">1<small>${dom}</small></button><button class="${moj === "X" ? "wybrany" : ""}" onclick="obstaw(${id},'X')">X<small>Remis</small></button><button class="${moj === "2" ? "wybrany" : ""}" onclick="obstaw(${id},'2')">2<small>${gosc}</small></button></div>${moj ? `<div class="edytujInfo">Możesz jeszcze zmienić typ - kliknij inny przycisk, do godziny meczu</div>` : `<div class="edytujInfo">Kliknij 1, X albo 2 żeby obstawić</div>`}`;
-      }
-      if (!kon && !mozna) {
-        typowanieHtml = `<div class="zamkniete">Obstawianie zamknięte - mecz już się zaczął (${data})</div>`;
-      }
-      html += `<div class="card"><div class="liga">EKSTRAKLASA - ${data} ${kon ? "- KONIEC" : ""}</div><div class="mecz"><b>${dom}</b><span class="vs">vs</span><b>${gosc}</b></div>${kon ? `<div class="status" style="color:#22ff88;font-weight:bold;">${wynikTxt}</div>` : ""}${typowanieHtml}<div class="status">${txt}${pkt}</div>${adminHtml}</div>`;
-    });
-    document.getElementById("listaMeczow").innerHTML = html || "Brak meczów";
-  }
-
-  async function pokazRanking() {
-    try {
-      const { data: users } = await sb.from('scorezone_users').select('*').limit(1000);
-      const { data: punkty } = await sb.from('scorezone_points').select('*');
-      let pmap = {};
-      (punkty || []).forEach(p => pmap[p.email] = p.points);
-      let lista = (users || []).map(u => ({ nick: u.nickname, email: u.email, pkt: pmap[u.email] || 0 }));
-      lista.sort((a, b) => b.pkt - a.pkt);
-      document.getElementById("graczyCount").innerText = lista.length + " graczy";
-      document.getElementById("adminInfo").innerHTML = `<div class="adminBox">Tabela Główna - Ekstraklasa - Trafiony typ 1X2 = 1 pkt - Wszyscy gracze (${lista.length})</div>`;
-      let h = "";
-      lista.forEach((x, i) => {
-        if (czyAdmin) h += `<div class="row"><span>${i + 1}. ${x.nick} ${x.nick === user.nickname ? "(Ty)" : ""}</span><div class="edytuj"><button onclick="zmienPunkty('${x.email}',-1)">-</button><input type="number" value="${x.pkt}" onchange="ustawPunkty('${x.email}',this.value)"><button class="plus" onclick="zmienPunkty('${x.email}',1)">+</button></div><b>${x.pkt} pkt</b></div>`;
-        else h += `<div class="row"><span>${i + 1}. ${x.nick} ${x.nick === user.nickname ? "(Ty)" : ""}</span><b>${x.pkt} pkt</b></div>`;
-      });
-      document.getElementById("rankingLista").innerHTML = h || "Brak graczy - zaproś kumpli!";
-    } catch(e) {
-      document.getElementById("rankingLista").innerHTML = "Błąd ładowania tabeli: " + e.message;
-    }
-  }
-
-  function pokazMoje() {
-    let t = pobierzTypy();
-    let h = "";
-    meczeCache.forEach(m => {
-      let ty = t[m.fixture.id];
-      if (!ty) return;
-      let mozna = czyMoznaObstawiac(m);
-      let kon = m.fixture.status.short === "FT";
-      let wynikTyp = wynikTypZGoli(m.goals.home, m.goals.away);
-      let pktTxt = "";
-      if (kon && wynikTyp) {
-        let p = liczPunkty(ty, wynikTyp);
-        pktTxt = p > 0 ? ` - <span class="pkt">+${p} pkt</span>` : ` - 0 pkt`;
-      }
-      let statusTxt = kon ? "Mecz zakończony" : mozna ? "Możesz jeszcze zmienić typ - wróć do zakładki Mecze" : "Obstawianie zamknięte";
-      h += `<div class="card"><div class="mecz"><b>${m.teams.home.name}</b><span class="vs">vs</span><b>${m.teams.away.name}</b></div><div class="status">Twój typ: <b>${nazwaTypu(ty, m)}</b>${pktTxt}</div><div class="status">${statusTxt}</div></div>`;
-    });
-    document.getElementById("mojeLista").innerHTML = h || "<p style='text-align:center;color:#aaa'>Brak typów</p>";
-  }
-
-  ladujMecze();
-</script>
-</body>
-</html>
+    tabs.forEach(t => {document.getElementById("tab" + t[0].toUpperCase() + t.slice(1)).style.display = t === k ? "block" : "none";
+document.getElementById("t" + t[0].toUpperCase() + t.slice(1)).classList.toggle("active", t === k);
+});
+if (k === "ranking") pokazRanking();
+if (k === "moje") pokazMoje();
+if (k === "tabele") pokazTabele();
+}
+function kluczTypu() { return "scorezone_typy_1X2_" + user.email; }
+function pobierzTypy() { return JSON.parse(localStorage.getItem(kluczTypu()) || "{}"); }
+function zapiszTypy(t) { localStorage.setItem(kluczTypu(), JSON.stringify(t)); }
+function pobierzPunkty() { return JSON.parse(localStorage.getItem("scorezone_punkty") || "{}"); }
+function zapiszPunkty(p) { localStorage.setItem("scorezone_punkty", JSON.stringify(p)); }
+function liczPunkty(typ, wynikTyp) {
+if (!typ || !wynikTyp) return 0;
+return typ === wynikTyp ? 1 : 0;
+}
+function nazwaTypu(typ, m) {
+if (typ === "1") return "Wygrana: " + m.teams.home.name;
+if (typ === "2") return "Wygrana: " + m.teams.away.name;
+if (typ === "X") return "Remis";
+return typ;
+}
+function wynikTypZGoli(gh, ga) {
+if (gh === null || ga === null) return null;
+if (gh > ga) return "1";
+if (gh < ga) return "2";
+return "X";
+}
+function czyMoznaObstawiac(m) {
+if (m.fixture.status.short === "FT") return false;
+return new Date() < new Date(m.fixture.date);
+}
+function zmienPunkty(email, delta) {
+if (!czyAdmin) return;
+let p = pobierzPunkty();
+p[email] = Math.max(0, (p[email] || 0) + delta);
+zapiszPunkty(p);
+pokazRanking();
+if (wybranaTabelaId) pokazSzczegolyTabeli(wybranaTabelaId);
+}
+function ustawPunkty(email, val) {
+if (!czyAdmin) return;
+let p = pobierzPunkty();
+p[email] = Math.max(0, parseInt(val) || 0);
+zapiszPunkty(p);
+pokazRanking();
+if (wybranaTabelaId) pokazSzczegolyTabeli(wybranaTabelaId);
+}
+// DZIAŁA TEŻ OFFLINE - liczy z zapisanych meczów, nie potrzebuje neta
+function przeliczAuto() {
+let p = pobierzPunkty();
+let users = JSON.parse(localStorage.getItem("scorezone_users") || "[]");
+let przeliczone = JSON.parse(localStorage.getItem("scorezone_przeliczone_1X2") || "{}");
+let zmieniono = false;
+users.forEach(u => {
+let t = JSON.parse(localStorage.getItem("scorezone_typy_1X2_" + u.email) || "{}");
+meczeCache.forEach(m => {
+let kon = m.fixture.status.short === "FT";
+let klucz = u.email + "_" + m.fixture.id;
+let wynikTyp = wynikTypZGoli(m.goals.home, m.goals.away);
+if (kon && t[m.fixture.id] && wynikTyp && !przeliczone[klucz]) {
+let pkt = liczPunkty(t[m.fixture.id], wynikTyp);
+p[u.email] = (p[u.email] || 0) + pkt;
+przeliczone[klucz] = true;
+zmieniono = true;
+}
+});
+});
+if (zmieniono) {
+zapiszPunkty(p);
+localStorage.setItem("scorezone_przeliczone_1X2", JSON.stringify(przeliczone));
+if(!navigator.onLine){
+document.getElementById("autoInfo").innerText = "📴 Punkty zaliczone OFFLINE! Zapisane na telefonie.";
+}
+}
+}
+function pobierzTabele() { return JSON.parse(localStorage.getItem("scorezone_tabele") || "[]"); }
+function zapiszTabele(t) { localStorage.setItem("scorezone_tabele", JSON.stringify(t)); }
+let wybranaTabelaId = null;
+function dopiszAdminaDoWszystkich() {
+let tabele = pobierzTabele();
+let zmieniono = false;
+tabele.forEach(t => {
+if (!t.czlonkowie.includes(adminEmail)) {
+t.czlonkowie.push(adminEmail);
+zmieniono = true;
+}
+});
+if (zmieniono) zapiszTabele(tabele);
+}
+function generujKod() {
+let znaki = "ABCDEFGHJKLMNPQRSTUVWXYZ123456789";
+let kod = "";
+for (let i = 0; i < 6; i++) kod += znaki[Math.floor(Math.random() * znaki.length)];
+return kod;
+}
+function stworzTabele() {
+let nazwa = document.getElementById("nazwaTabeli").value.trim();
+if (!nazwa) { alert("Wpisz nazwę ligi"); return; }
+let tabele = pobierzTabele();
+let czlonkowie = [user.email];
+if (!czlonkowie.includes(adminEmail)) czlonkowie.push(adminEmail);
+let nowa = { id: Date.now(), nazwa: nazwa, kod: generujKod(), wlasciciel: user.email, czlonkowie: czlonkowie };
+tabele.push(nowa);
+zapiszTabele(tabele);
+document.getElementById("nazwaTabeli").value = "";
+alert("Stworzyłeś ligę '" + nazwa + "'! Kod: " + nowa.kod);
+pokazTabele();
+pokazSzczegolyTabeli(nowa.id);
+}
+function dolaczDoTabeli() {
+let kod = document.getElementById("kodDolacz").value.trim().toUpperCase();
+if (!kod) { alert("Wpisz kod"); return; }
+let tabele = pobierzTabele();
+let znaleziona = tabele.find(t => t.kod === kod);
+if (!znaleziona) { alert("Nie ma ligi o takim kodzie"); return; }
+if (znaleziona.czlonkowie.includes(user.email)) { alert("Już jesteś w tej lidze"); pokazSzczegolyTabeli(znaleziona.id); return; }
+znaleziona.czlonkowie.push(user.email);
+zapiszTabele(tabele);
+document.getElementById("kodDolacz").value = "";
+alert("Dołączyłeś do '" + znaleziona.nazwa + "'");
+pokazTabele();
+pokazSzczegolyTabeli(znaleziona.id);
+}
+// USUWANIE WŁASNEJ LIGI
+function usunTabele(id) {
+let tabele = pobierzTabele();
+let t = tabele.find(x => x.id === id);
+if (!t) return;
+// Usunąć może właściciel lub admin
+if (t.wlasciciel !== user.email && !czyAdmin) { alert("Tylko właściciel ligi może ją usunąć"); return; }
+if (!confirm("Na pewno usunąć ligę '" + t.nazwa + "'? Wszyscy gracze stracą do niej dostęp.")) return;
+tabele = tabele.filter(x => x.id !== id);
+zapiszTabele(tabele);
+if (wybranaTabelaId === id) {
+wybranaTabelaId = null;
+document.getElementById("szczegolyTabeli").style.display = "none";
+}
+alert("Liga usunięta 🗑️");
+pokazTabele();
+}
+// WYJŚCIE Z LIGI (jak nie jesteś właścicielem)
+function wyjdzZTabeli(id) {
+if (!confirm("Na pewno wyjść z tej ligi?")) return;
+let tabele = pobierzTabele();
+let t = tabele.find(x => x.id === id);
+if (!t) return;
+t.czlonkowie = t.czlonkowie.filter(e => e !== user.email);
+zapiszTabele(tabele);
+wybranaTabelaId = null;
+document.getElementById("szczegolyTabeli").style.display = "none";
+pokazTabele();
+}
+function pokazTabele() {
+dopiszAdminaDoWszystkich();
+let tabele = pobierzTabele();
+let moje = czyAdmin ? tabele : tabele.filter(t => t.czlonkowie.includes(user.email));
+if (!moje.length) {
+document.getElementById("listaTabel").innerHTML = "Nie masz jeszcze żadnej ligi. Stwórz swoją albo dołącz kodem.";
+return;
+}
+let html = "";
+moje.forEach(t => {
+html += <div class="tabelaBox ${wybranaTabelaId === t.id ? "active" : ""}" onclick="pokazSzczegolyTabeli(${t.id})"> <b>${t.nazwa}</b> <span class="small">• ${t.czlonkowie.length} graczy • Kod: ${t.kod}</span> <div class="small">Kliknij żeby zobaczyć ranking</div> <div style="margin-top:8px;display:flex;gap:6px;"> <button class="btnRed" style="padding:6px 10px;font-size:12px;" onclick="event.stopPropagation(); usunTabele(${t.id})">🗑️ Usuń ligę</button> ${t.wlasciciel !== user.email ? Wyjdź : ""} </div> </div>;
+});
+document.getElementById("listaTabel").innerHTML = html;
+}
+function pokazSzczegolyTabeli(id) {
+wybranaTabelaId = id;
+dopiszAdminaDoWszystkich();
+let tabele = pobierzTabele();
+let t = tabele.find(x => x.id === id);
+if (!t) return;
+let users = JSON.parse(localStorage.getItem("scorezone_users") || "[]");
+let punkty = pobierzPunkty();
+let lista = t.czlonkowie.map(email => {
+let u = users.find(x => x.email === email);
+return { nick: u ? u.nickname : email, email: email, pkt: punkty[email] || 0 };
+});
+lista.sort((a, b) => b.pkt - a.pkt);
+document.getElementById("szczegolyTabeli").style.display = "block";
+document.getElementById("nazwaWybranej").innerText = "🏆 " + t.nazwa;
+document.getElementById("kodWybranej").innerHTML = <div class="kod">KOD ZAPROSZENIA: ${t.kod}</div><p class="small" style="text-align:center">Wyślij ten kod kumplom, żeby dołączyli</p>;
+document.getElementById("czlonkowieWybranej").innerText = "Gracze (" + lista.length + "): " + lista.map(x => x.nick).join(", ");
+let html = "";
+lista.forEach((x, i) => {
+html += <div class="row"><span>${i + 1}. ${x.nick} ${x.nick === user.nickname ? "(Ty)" : ""} <span class="small">${x.email === t.wlasciciel ? "👑 właściciel" : ""}</span></span><b>${x.pkt} pkt</b></div>;
+});
+document.getElementById("rankingWybranej").innerHTML = html;
+// Przyciski pod tabelą
+let czyMoznaUsunac = (t.wlasciciel === user.email || czyAdmin);
+document.getElementById("akcjeTabeli").innerHTML = ${czyMoznaUsunac ?🗑️ Usuń tę ligę:Wyjdź z ligi} ;
+pokazTabele();
+}
+// ================= MECZE =================
+let meczeCache = [];
+const DRUZYNY = ["Legia Warszawa","Jagiellonia Białystok","Lech Poznań","Raków Częstochowa","Górnik Zabrze","Wisła Kraków","Pogoń Szczecin","GKS Katowice","Widzew Łódź","Zagłębie Lubin","Piast Gliwice","Cracovia","Motor Lublin","Radomiak Radom","Korona Kielce","Wisła Płock","Śląsk Wrocław","Wieczysta Kraków"];
+function domyslneMecze() {
+let mecze = [
+["Raków Częstochowa","Piast Gliwice","2026-11-27T18:00:00"],
+["Górnik Zabrze","Wisła Płock","2026-11-27T20:30:00"],
+["Widzew Łódź","Zagłębie Lubin","2026-11-28T14:45:00"],
+["Śląsk Wrocław","GKS Katowice","2026-11-28T17:30:00"],
+["Wisła Kraków","Motor Lublin","2026-11-28T20:15:00"],
+["Lech Poznań","Pogoń Szczecin","2026-11-29T14:45:00"],
+["Legia Warszawa","Wieczysta Kraków","2026-11-29T17:30:00"],
+["Jagiellonia Białystok","Radomiak Radom","2026-11-29T20:15:00"],
+["Korona Kielce","Cracovia","2026-11-30T19:00:00"],
+["Wieczysta Kraków","Korona Kielce","2026-12-04T18:00:00"],
+["Zagłębie Lubin","Wisła Kraków","2026-12-04T20:30:00"],
+["Cracovia","Widzew Łódź","2026-12-05T14:45:00"],
+["Motor Lublin","Lech Poznań","2026-12-05T17:30:00"],
+["GKS Katowice","Legia Warszawa","2026-12-05T20:15:00"],
+["Radomiak Radom","Raków Częstochowa","2026-12-06T12:15:00"],
+["Pogoń Szczecin","Górnik Zabrze","2026-12-06T14:45:00"],
+["Piast Gliwice","Jagiellonia Białystok","2026-12-06T17:30:00"],
+["Wisła Płock","Śląsk Wrocław","2026-12-07T19:00:00"],
+["Wisła Płock","Raków Częstochowa","2026-12-11T18:00:00"],
+["Legia Warszawa","Pogoń Szczecin","2026-12-11T20:30:00"],
+["Wieczysta Kraków","Radomiak Radom","2026-12-12T14:45:00"],
+["Motor Lublin","Widzew Łódź","2026-12-12T17:30:00"],
+["Śląsk Wrocław","Górnik Zabrze","2026-12-12T20:15:00"],
+["Korona Kielce","Jagiellonia Białystok","2026-12-13T12:15:00"],
+["Cracovia","Lech Poznań","2026-12-13T14:45:00"],
+["GKS Katowice","Wisła Kraków","2026-12-13T17:30:00"],
+["Piast Gliwice","Zagłębie Lubin","2026-12-14T19:00:00"]
+];
+return mecze.map((p, i) => ({
+fixture: { id: 2000 + i, date: new Date(p[2]).toISOString(), status: { short: "NS" } },
+teams: { home: { name: p[0] }, away: { name: p[1] } },
+goals: { home: null, away: null }
+}));
+}
+function pobierzMeczeZapisane() {
+let zapisane = JSON.parse(localStorage.getItem("scorezone_mecze_PRAWDZIWE") || "null");
+if (!zapisane || !zapisane.length) {
+zapisane = domyslneMecze();
+localStorage.setItem("scorezone_mecze_PRAWDZIWE", JSON.stringify(zapisane));
+}
+return zapisane;
+}
+function zapiszMecze() {
+localStorage.setItem("scorezone_mecze_PRAWDZIWE", JSON.stringify(meczeCache));
+}
+function ladujMecze() {
+meczeCache = pobierzMeczeZapisane().sort((a, b) => new Date(a.fixture.date) - new Date(b.fixture.date));
+przeliczAuto();
+rysujMecze();
+rysujAdminMecze();
+sprawdzWynikiAutomatycznie();
+setInterval(sprawdzWynikiAutomatycznie, 60000);
+setInterval(rysujMecze, 30000);
+}
+function uproscNazwe(n) {
+return n.toLowerCase().replace(/ą/g,"a").replace(/ć/g,"c").replace(/ę/g,"e").replace(/ł/g,"l").replace(/ń/g,"n").replace(/ó/g,"o").replace(/ś/g,"s").replace(/ź/g,"z").replace(/ż/g,"z").replace(/[^a-z]/g,"");
+}
+function czyTenSamMecz(meczA, domESPN, goscESPN) {
+let aDom = uproscNazwe(meczA.teams.home.name);
+let aGosc = uproscNazwe(meczA.teams.away.name);
+let bDom = uproscNazwe(domESPN);
+let bGosc = uproscNazwe(goscESPN);
+return aDom.slice(0,4) === bDom.slice(0,4) && aGosc.slice(0,4) === bGosc.slice(0,4);
+}
+async function sprawdzWynikiAutomatycznie() {
+if(!navigator.onLine) return; // offline - nie próbuj pobierać, liczymy z tego co mamy
+try {
+let doSprawdzenia = meczeCache.filter(m => m.fixture.status.short !== "FT" && new Date(m.fixture.date) < new Date());
+if (!doSprawdzenia.length) return;
+let od = new Date(); od.setDate(od.getDate() - 7);
+let doD = new Date(); doD.setDate(doD.getDate() + 1);
+let fmt = (d) => d.getFullYear() + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0");
+let url = https://espn.com{fmt(od)}-${fmt(doD)};
+let r = await fetch(url);
+let d = await r.json();
+if (!d.events || !d.events.length) return;
+let zmieniono = false;
+d.events.forEach(ev => {
+let comp = ev.competitions[0];
+if (!comp.status.type.completed) return;
+let home = comp.competitors.find(c => c.homeAway === "home");
+let away = comp.competitors.find(c => c.homeAway === "away");
+let nasz = meczeCache.find(m => m.fixture.status.short !== "FT" && czyTenSamMecz(m, home.team.displayName, away.team.displayName));
+if (nasz && home.score != null && away.score != null) {
+nasz.goals.home = parseInt(home.score);
+nasz.goals.away = parseInt(away.score);
+nasz.fixture.status.short = "FT";
+zmieniono = true;
+}
+});
+if (zmieniono) {
+zapiszMecze();
+przeliczAuto();
+rysujMecze();
+document.getElementById("autoInfo").innerText = "✅ Wyniki zaktualizowane automatycznie! Punkty dodane.";
+}
+} catch (e) {
+console.log("Auto-wyniki chwilowo niedostępne:", e.message);
+}
+}
+function rysujAdminMecze() {
+let box = document.getElementById("adminMecze");
+if (!czyAdmin) { box.innerHTML = ""; return; }
+let opcje = DRUZYNY.map(d => <option value="${d}">${d}</option>).join("");
+box.innerHTML = `
+🛠️ Panel admina - Mecze
+Auto-punkty działają same. To jest tylko zapas jakbyś chciał coś poprawić ręcznie.
+Gospodarze
+${opcje}
+Goście
+${opcje}
+Data i godzina
+➕ Dodaj mecz
+↩ Przywróć prawdziwą kolejkę
+`;
+}
+function adminDodajMecz() {
+let dom = document.getElementById("admDom").value;
+let gosc = document.getElementById("admGosc").value;
+let data = document.getElementById("admData").value;
+if (!data) { alert("Wybierz datę"); return; }
+if (dom === gosc) { alert("Wybierz dwie różne drużyny"); return; }
+meczeCache.push({
+fixture: { id: Date.now(), date: new Date(data).toISOString(), status: { short: "NS" } },
+teams: { home: { name: dom }, away: { name: gosc } },
+goals: { home: null, away: null }
+});
+meczeCache.sort((a, b) => new Date(a.fixture.date) - new Date(b.fixture.date));
+zapiszMecze();
+rysujMecze();
+alert("Dodano mecz: " + dom + " - " + gosc);
+}
+function adminPrzywrocKolejke() {
+if (!confirm("Przywrócić prawdziwą kolejkę? Twoje dodane mecze zostaną zastąpione.")) return;
+meczeCache = domyslneMecze();
+zapiszMecze();
+rysujMecze();
+}
+function adminZakonczMecz(id, typ) {
+let m = meczeCache.find(x => x.fixture.id === id);
+if (!m) return;
+if (typ === "1") { m.goals.home = 1; m.goals.away = 0; }
+if (typ === "X") { m.goals.home = 1; m.goals.away = 1; }
+if (typ === "2") { m.goals.home = 0; m.goals.away = 1; }
+m.fixture.status.short = "FT";
+zapiszMecze();
+przeliczAuto();
+rysujMecze();
+alert("Mecz zakończony: " + nazwaTypu(typ, m) + " - punkty policzone!");
+}
+function adminUsunMecz(id) {
+if (!confirm("Usunąć ten mecz?")) return;
+meczeCache = meczeCache.filter(x => x.fixture.id !== id);
+zapiszMecze();
+rysujMecze();
+}
+function obstaw(id, typ) {
+let m = meczeCache.find(x => x.fixture.id === id);
+if (!m) return;
+if (!czyMoznaObstawiac(m)) {
+alert("⛔ Obstawianie już zamknięte - mecz się zaczął!");
+rysujMecze();
+return;
+}
+let t = pobierzTypy();
+t[id] = typ;
+zapiszTypy(t);
+// OFFLINE: zapisujemy do kolejki, żeby po powrocie neta się zsynchronizowało
+if(!navigator.onLine) zapiszDoKolejkiOffline(id, typ);
+rysujMecze();
+}
+function rysujMecze() {
+let typy = pobierzTypy();
+let html = "";
+meczeCache.forEach(m => {
+let id = m.fixture.id;
+let dom = m.teams.home.name;
+let gosc = m.teams.away.name;
+let data = new Date(m.fixture.date).toLocaleString("pl-PL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+let kon = m.fixture.status.short === "FT";
+let mozna = czyMoznaObstawiac(m);
+let wynikTyp = wynikTypZGoli(m.goals.home, m.goals.away);
+let wynikTxt = "";
+if (kon && wynikTyp) wynikTxt = "Wynik: " + nazwaTypu(wynikTyp, m) + (m.goals.home !== null ?  (${m.goals.home}:${m.goals.away}) : "");
+let moj = typy[id];
+let txt = "";
+let pkt = "";
+if (moj) {
+txt = Twój typ: <b>${nazwaTypu(moj, m)}</b>;
+if (kon && wynikTyp) {
+let p = liczPunkty(moj, wynikTyp);
+pkt = p > 0 ?  | <span class="pkt">+${p} pkt ✅</span> :  | <span style="color:#ff5555">0 pkt ❌</span>;
+}
+} else if (!kon && mozna) {
+txt = "Nie obstawiłeś - wybierz poniżej";
+} else if (!kon && !mozna) {
+txt = "Nie obstawiłeś, a mecz już się zaczął";
+}
+let adminHtml = "";
+if (czyAdmin && !kon) {
+adminHtml = <div style="margin-top:10px;border-top:1px dashed #444;padding-top:10px;"> <div class="small" style="text-align:center">ADMIN - zapas ręczny:</div> <div class="typBtns"> <button onclick="adminZakonczMecz(${id},'1')">${dom}<small>Wygrana gospodarzy</small></button> <button onclick="adminZakonczMecz(${id},'X')">X<small>Remis</small></button> <button onclick="adminZakonczMecz(${id},'2')">${gosc}<small>Wygrana gości</small></button> </div> <div style="text-align:center;margin-top:8px;"><button class="btnRed" onclick="adminUsunMecz(${id})">Usuń mecz</button></div> </div>;
+}
+if (czyAdmin && kon) {
+adminHtml = <div style="text-align:center;margin-top:8px;"><button class="btnRed" onclick="adminUsunMecz(${id})">Usuń mecz</button></div>;
+}
+let typowanieHtml = "";
+if (!kon && mozna) {
+typowanieHtml = <div class="typBtns"> <button class="${moj === "1" ? "wybrany" : ""}" onclick="obstaw(${id},'1')">1<small>${dom}</small></button> <button class="${moj === "X" ? "wybrany" : ""}" onclick="obstaw(${id},'X')">X<small>Remis</small></button> <button class="${moj === "2" ? "wybrany" : ""}" onclick="obstaw(${id},'2')">2<small>${gosc}</small></button> </div> ${moj ? ✏️ Możesz jeszcze zmienić typ - kliknij inny przycisk, do godziny meczu:Kliknij 1, X albo 2 żeby obstawić};
+}
+if (!kon && !mozna) {
+typowanieHtml = <div class="zamkniete">🔒 Obstawianie zamknięte - mecz już się zaczął (${data})</div>;
+}
+html += <div class="card"><div class="liga">EKSTRAKLASA • ${data} ${kon ? "• KONIEC" : ""}</div> <div class="mecz"><b>${dom}</b><span class="vs">vs</span><b>${gosc}</b></div> ${kon ? ${wynikTxt} : ""} ${typowanieHtml} <div class="status">${txt}${pkt}</div> ${adminHtml}</div>;
+});
+document.getElementById("listaMeczow").innerHTML = html || "Brak meczów";
+}
+function pokazRanking() {
+let users = JSON.parse(localStorage.getItem("scorezone_users") || "[]");
+if (!users.length) users = [{ nickname: user.nickname, email: user.email }];
+let punkty = pobierzPunkty();
+let lista = users.map(u => ({ nick: u.nickname, email: u.email, pkt: punkty[u.email] || 0 }));
+lista.sort((a, b) => b.pkt - a.pkt);
+document.getElementById("adminInfo").innerHTML = <div class="adminBox">Tabela Główna - Ekstraklasa • Trafiony typ 1X2 = 1 pkt</div>;
+let h = "";
+lista.forEach((x, i) => {
+if (czyAdmin) h += <div class="row"><span>${i + 1}. ${x.nick} ${x.nick === user.nickname ? "(Ty)" : ""}</span><div class="edytuj"><button onclick="zmienPunkty('${x.email}',-1)">-</button><input type="number" value="${x.pkt}" onchange="ustawPunkty('${x.email}',this.value)"><button class="plus" onclick="zmienPunkty('${x.email}',1)">+</button></div><b>${x.pkt} pkt</b></div>;
+else h += <div class="row"><span>${i + 1}. ${x.nick} ${x.nick === user.nickname ? "(Ty)" : ""}</span><b>${x.pkt} pkt</b></div>;
+});
+document.getElementById("rankingLista").innerHTML = h || "Brak graczy";
+}
+function pokazMoje() {
+let t = pobierzTypy();
+let h = "";
+meczeCache.forEach(m => {
+let ty = t[m.fixture.id];
+if (!ty) return;
+let mozna = czyMoznaObstawiac(m);
+let kon = m.fixture.status.short === "FT";
+let wynikTyp = wynikTypZGoli(m.goals.home, m.goals.away);
+let pktTxt = "";
+if (kon && wynikTyp) {
+let p = liczPunkty(ty, wynikTyp);
+pktTxt = p > 0 ?  • <span class="pkt">+${p} pkt ✅</span> :  • 0 pkt ❌;
+}
+let statusTxt = kon ? "Mecz zakończony" : mozna ? "✏️ Możesz jeszcze zmienić typ - wróć do zakładki Mecze" : "🔒 Obstawianie zamknięte";
+h += <div class="card"><div class="mecz"><b>${m.teams.home.name}</b><span class="vs">vs</span><b>${m.teams.away.name}</b></div><div class="status">Twój typ: <b>${nazwaTypu(ty, m)}</b>${pktTxt}</div><div class="status">${statusTxt}</div></div>;
+});
+document.getElementById("mojeLista").innerHTML = h || "Brak typów";
+}
+ladujMecze();
