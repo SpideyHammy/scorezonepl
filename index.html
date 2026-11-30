@@ -1,150 +1,153 @@
+
 <!DOCTYPE html>
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ScoreZone - Logowanie</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScoreZone – Logowanie</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <style>
-    * { box-sizing: border-box; }
-  body { font-family: Arial, sans-serif; background: #111; color: #fff; margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 15px; }
-  .box { background: #1e1e1e; padding: 30px 25px; border-radius: 16px; width: 100%; max-width: 380px; text-align: center; }
-  .box h1 { font-size: 32px; margin: 0 0 5px 0; } .box h1 span { color: #22ff88; }
-  .box p { color: #aaa; font-size: 14px; margin: 0 0 20px 0; }
-  .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
-  .tabs button { flex: 1; background: #2a2a2a; color: #fff; border: none; padding: 12px; border-radius: 10px; cursor: pointer; font-weight: bold; }
-  .tabs button.active { background: #22ff88; color: #000; }
-  .form { display: none; text-align: left; }
-  .form.active { display: block; }
-  label { font-size: 13px; color: #aaa; }
-  input { width: 100%; padding: 13px; border-radius: 10px; border: none; margin: 6px 0 14px 0; font-size: 16px; background: #2a2a2a; color: #fff; outline: none; }
-  input:focus { outline: 2px solid #22ff88; }
-  .btn { width: 100%; background: #22ff88; color: #000; border: none; padding: 14px; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; margin-top: 5px; }
-  .btnDark { width: 100%; background: #333; color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: bold; cursor: pointer; margin-top: 5px; }
-  .blad { color: #ff5555; font-size: 13px; min-height: 18px; text-align: center; margin-top: 10px; word-break: break-word; }
-  .ok { color: #22ff88; font-size: 13px; min-height: 18px; text-align: center; margin-top: 10px; }
-  .kodBox { background: #2a2a2a; padding: 15px; border-radius: 12px; margin-top: 5px; }
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:16px}
+.box{background:#1e1e1e;padding:30px 25px;border-radius:16px;width:100%;max-width:390px;text-align:center}
+h1{font-size:32px;margin:0 0 5px}
+h1 span{color:#22ff88}
+.sub{color:#aaa;font-size:14px;margin:0 0 22px}
+.tabs{display:flex;gap:8px;margin-bottom:20px}
+.tabs button{flex:1;background:#2a2a2a;color:#fff;border:0;padding:12px;border-radius:10px;cursor:pointer;font-weight:bold}
+.tabs button.active{background:#22ff88;color:#000}
+.form{display:none;text-align:left}
+.form.active{display:block}
+label{font-size:13px;color:#aaa}
+input{width:100%;padding:13px;border-radius:10px;border:0;margin:6px 0 14px;font-size:16px;background:#2a2a2a;color:#fff;outline:none}
+input:focus{outline:2px solid #22ff88}
+.btn{width:100%;background:#22ff88;color:#000;border:0;padding:14px;border-radius:10px;font-weight:bold;font-size:16px;cursor:pointer;margin-top:5px}
+.msg{font-size:13px;min-height:20px;text-align:center;margin-top:12px;overflow-wrap:anywhere}
+.error{color:#ff6666}
+.success{color:#22ff88}
+.note{font-size:12px;color:#999;line-height:1.5;margin-top:18px}
 </style>
 </head>
 <body>
 <div class="box">
   <h1>Score<span>Zone</span></h1>
-  <p>Obstawiaj wyniki z kumplami ⚽</p>
+  <p class="sub">Obstawiaj wyniki z kumplami ⚽</p>
+
   <div class="tabs">
-    <button id="tabLog" class="active" onclick="pokaz('log')">Logowanie</button>
-    <button id="tabReg" onclick="pokaz('reg')">Rejestracja</button>
+    <button id="tabLogin" class="active" type="button" onclick="showForm('login')">Logowanie</button>
+    <button id="tabRegister" type="button" onclick="showForm('register')">Rejestracja</button>
   </div>
-  <div id="formLog" class="form active">
-    <label>Email</label><input type="email" id="logEmail" placeholder="Email">
-    <label>Hasło</label><input type="password" id="logHaslo" placeholder="Hasło">
-    <button class="btn" onclick="zaloguj()">Zaloguj się</button>
-    <div class="blad" id="bladLog"></div>
-  </div>
-  <div id="formReg" class="form">
-    <label>Nickname</label><input type="text" id="regNick" placeholder="Nickname" maxlength="15">
-    <label>Email</label><input type="email" id="regEmail" placeholder="Email">
-    <label>Hasło</label><input type="password" id="regHaslo" placeholder="Hasło">
-    <button class="btnDark" onclick="wyslijKod()">📧 Wyślij kod na email</button>
-    <div id="kodBox" class="kodBox" style="display:none;">
-      <label>Kod z emaila (6 cyfr)</label>
-      <input type="text" id="regKod" placeholder="Kod" maxlength="6" inputmode="numeric" style="text-align:center;letter-spacing:4px;font-size:20px;">
-      <button class="btn" onclick="zarejestruj()">Potwierdź kod i załóż konto</button>
-    </div>
-    <div class="ok" id="okReg"></div><div class="blad" id="bladReg"></div>
-  </div>
+
+  <form id="loginForm" class="form active">
+    <label for="loginEmail">Email</label>
+    <input id="loginEmail" type="email" autocomplete="email" required placeholder="Email">
+
+    <label for="loginPassword">Hasło</label>
+    <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Hasło">
+
+    <button class="btn" type="submit">Zaloguj się</button>
+    <div id="loginMessage" class="msg"></div>
+  </form>
+
+  <form id="registerForm" class="form">
+    <label for="registerNickname">Nickname</label>
+    <input id="registerNickname" type="text" maxlength="15" minlength="3" autocomplete="nickname" required placeholder="Nickname">
+
+    <label for="registerEmail">Email</label>
+    <input id="registerEmail" type="email" autocomplete="email" required placeholder="Email">
+
+    <label for="registerPassword">Hasło (minimum 8 znaków)</label>
+    <input id="registerPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Hasło">
+
+    <button class="btn" type="submit">Utwórz konto</button>
+    <div id="registerMessage" class="msg"></div>
+  </form>
+
+  <p class="note">Do rejestracji i logowania używamy bezpiecznego Supabase Auth. Jeśli w projekcie włączono potwierdzanie adresu e-mail, sprawdź swoją skrzynkę.</p>
 </div>
+
 <script>
-  const SUPABASE_URL = "https://rzwrkaxkaejniywxjxyq.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_u_OyFkifaEC6zLeZpRnogw_Eu12g9TD";
-  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPABASE_URL = "https://rzwrkaxkaejniywxjxyq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_u_OyFkifaEC6zLeZpRnogw_Eu12g9TD";
 
-  const EMAILJS_PUBLIC_KEY = "zXgK1y4aqokjBUqDT";
-  const EMAILJS_SERVICE_ID = "service_8auw0z7";
-  const EMAILJS_TEMPLATE_ID = "template_t9kefa1";
-  emailjs.init(EMAILJS_PUBLIC_KEY);
-  let kodWeryfikacyjny = ""; let kodEmail = "";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  let juz = JSON.parse(localStorage.getItem("scorezone_user") || "null");
-  if (juz && juz.email) { window.location.href = "main.html"; }
+function showForm(which){
+  document.getElementById("loginForm").classList.toggle("active",which==="login");
+  document.getElementById("registerForm").classList.toggle("active",which==="register");
+  document.getElementById("tabLogin").classList.toggle("active",which==="login");
+  document.getElementById("tabRegister").classList.toggle("active",which==="register");
+}
 
-  function pokaz(ktory) {
-    document.getElementById("formLog").classList.toggle("active", ktory === "log");
-    document.getElementById("formReg").classList.toggle("active", ktory === "reg");
-    document.getElementById("tabLog").classList.toggle("active", ktory === "log");
-    document.getElementById("tabReg").classList.toggle("active", ktory === "reg");
+function setMessage(id,text,type){
+  const el=document.getElementById(id);
+  el.textContent=text;
+  el.className="msg "+(type||"");
+}
+
+async function redirectIfLoggedIn(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(session) location.replace("main.html");
+}
+
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  setMessage("loginMessage","Loguję…","");
+
+  const email=document.getElementById("loginEmail").value.trim().toLowerCase();
+  const password=document.getElementById("loginPassword").value;
+
+  const {error}=await sb.auth.signInWithPassword({email,password});
+
+  if(error){
+    setMessage("loginMessage","Nie udało się zalogować: "+error.message,"error");
+    return;
   }
 
-  // NAPRAWIONE: logowanie z Supabase, nie z localStorage
-  async function zaloguj() {
-    let email = document.getElementById("logEmail").value.trim().toLowerCase();
-    let haslo = document.getElementById("logHaslo").value;
-    let blad = document.getElementById("bladLog"); blad.innerText = "";
-    if (!email || !haslo) { blad.innerText = "Wpisz email i hasło"; return; }
-    // 1. Sprawdź w chmurze
-    let { data, error } = await sb.from('scorezone_users').select('*').eq('email', email).single();
-    if (error || !data) {
-      // 2. Fallback: stary lokalny zapis (dla Ciebie, jak miałeś konto przed poprawką)
-      let users = JSON.parse(localStorage.getItem("scorezone_users") || "[]");
-      let stary = users.find(u => u.email.toLowerCase() === email && u.password === haslo);
-      if (stary) {
-        await sb.from('scorezone_users').upsert({ email: email, nickname: stary.nickname, password: haslo });
-        localStorage.setItem("scorezone_user", JSON.stringify({ nickname: stary.nickname, email: email }));
-        window.location.href = "main.html"; return;
-      }
-      blad.innerText = "Zły email lub hasło. Nie masz konta? Zarejestruj się."; return;
+  location.href="main.html";
+});
+
+document.getElementById("registerForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  setMessage("registerMessage","Tworzę konto…","");
+
+  const nickname=document.getElementById("registerNickname").value.trim();
+  const email=document.getElementById("registerEmail").value.trim().toLowerCase();
+  const password=document.getElementById("registerPassword").value;
+
+  if(nickname.length<3){
+    setMessage("registerMessage","Nickname musi mieć co najmniej 3 znaki.","error");
+    return;
+  }
+
+  if(password.length<8){
+    setMessage("registerMessage","Hasło musi mieć co najmniej 8 znaków.","error");
+    return;
+  }
+
+  const {data,error}=await sb.auth.signUp({
+    email,
+    password,
+    options:{
+      data:{nickname},
+      emailRedirectTo:location.origin+location.pathname.replace(/[^/]*$/,"")+"main.html"
     }
-    if (data.password && data.password !== haslo) { blad.innerText = "Złe hasło"; return; }
-    // Jak konto było bez hasła (np. tata dodany ręcznie), to dopisz hasło przy pierwszym logowaniu
-    if (!data.password) await sb.from('scorezone_users').update({ password: haslo }).eq('email', email);
-    localStorage.setItem("scorezone_user", JSON.stringify({ nickname: data.nickname, email: data.email }));
-    window.location.href = "main.html";
+  });
+
+  if(error){
+    setMessage("registerMessage","Błąd rejestracji: "+error.message,"error");
+    return;
   }
 
-  async function wyslijKod() {
-    let nick = document.getElementById("regNick").value.trim();
-    let email = document.getElementById("regEmail").value.trim().toLowerCase();
-    let haslo = document.getElementById("regHaslo").value;
-    let blad = document.getElementById("bladReg"); let ok = document.getElementById("okReg");
-    blad.innerText = ""; ok.innerText = "";
-    if (!nick || !email || !haslo) { blad.innerText = "Wypełnij najpierw Nickname, Email i Hasło"; return; }
-    if (haslo.length < 4) { blad.innerText = "Hasło min. 4 znaki"; return; }
-    // Sprawdź w chmurze czy email/nick zajęty
-    let { data: byEmail } = await sb.from('scorezone_users').select('email').eq('email', email).single();
-    if (byEmail) { blad.innerText = "Ten email już ma konto. Zaloguj się."; return; }
-    let { data: byNick } = await sb.from('scorezone_users').select('nickname').eq('nickname', nick).single();
-    if (byNick) { blad.innerText = "nick jest juz zajety"; return; }
-    kodWeryfikacyjny = Math.floor(100000 + Math.random() * 900000).toString(); kodEmail = email;
-    ok.innerText = "Wysyłam kod na " + email + "...";
-    try {
-      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, { to_email: email, to_name: nick, from_name: "ScoreZone", code: kodWeryfikacyjny, otp: kodWeryfikacyjny });
-      ok.innerText = "Kod wysłany! Sprawdź skrzynkę (też SPAM)";
-      document.getElementById("kodBox").style.display = "block";
-    } catch(e) {
-      let msg = (e && e.text) ? e.text : (e && e.message ? e.message : JSON.stringify(e));
-      blad.innerText = "Błąd EmailJS: " + msg;
-    }
+  if(data.session){
+    location.href="main.html";
+    return;
   }
 
-  async function zarejestruj() {
-    let nick = document.getElementById("regNick").value.trim();
-    let email = document.getElementById("regEmail").value.trim().toLowerCase();
-    let haslo = document.getElementById("regHaslo").value;
-    let kod = document.getElementById("regKod").value.trim();
-    let blad = document.getElementById("bladReg"); let ok = document.getElementById("okReg");
-    blad.innerText = ""; ok.innerText = "";
-    if (!kodWeryfikacyjny) { blad.innerText = "Najpierw kliknij Wyślij kod na email"; return; }
-    if (email !== kodEmail) { blad.innerText = "Email się zmienił. Wyślij kod jeszcze raz."; return; }
-    if (kod !== kodWeryfikacyjny) { blad.innerText = "Zły kod. Sprawdź email."; return; }
-    // NAPRAWIONE: zapis do Supabase, nie tylko do localStorage
-    let { error } = await sb.from('scorezone_users').upsert({ email: email, nickname: nick, password: haslo });
-    if (error) { blad.innerText = "Błąd zapisu: " + error.message; return; }
-    await sb.from('scorezone_points').upsert({ email: email, points: 0 }, { onConflict: 'email' });
-    localStorage.setItem("scorezone_user", JSON.stringify({ nickname: nick, email: email }));
-    ok.innerText = "Konto utworzone! Przenoszę...";
-    setTimeout(() => { window.location.href = "main.html"; }, 800);
-  }
-  document.getElementById("logHaslo").addEventListener("keydown", e => { if (e.key === "Enter") zaloguj(); });
+  setMessage("registerMessage","Konto utworzone. Sprawdź pocztę i kliknij link potwierdzający, a potem zaloguj się.","success");
+});
+
+redirectIfLoggedIn();
 </script>
 </body>
 </html>
