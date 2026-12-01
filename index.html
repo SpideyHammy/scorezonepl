@@ -2,154 +2,738 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-<link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="favicon.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ScoreZone – Logowanie</title>
+<link rel="icon" type="image/png" href="favicon.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
-body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:16px}
-.box{background:#1e1e1e;padding:30px 25px;border-radius:16px;width:100%;max-width:390px;text-align:center}
-h1{font-size:32px;margin:0 0 5px}
+
+body{
+ font-family:Arial,sans-serif;
+ background:#111;
+ color:#fff;
+ margin:0;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ min-height:100vh;
+ padding:16px;
+}
+
+.box{
+ background:#1e1e1e;
+ padding:30px 25px;
+ border-radius:16px;
+ width:100%;
+ max-width:390px;
+ text-align:center;
+}
+
+h1{
+ font-size:32px;
+ margin:0 0 5px;
+}
+
 h1 span{color:#22ff88}
-.sub{color:#aaa;font-size:14px;margin:0 0 22px}
-.tabs{display:flex;gap:8px;margin-bottom:20px}
-.tabs button{flex:1;background:#2a2a2a;color:#fff;border:0;padding:12px;border-radius:10px;cursor:pointer;font-weight:bold}
-.tabs button.active{background:#22ff88;color:#000}
-.form{display:none;text-align:left}
+
+.sub{
+ color:#aaa;
+ font-size:14px;
+ margin:0 0 22px;
+}
+
+.tabs{
+ display:flex;
+ gap:8px;
+ margin-bottom:20px;
+}
+
+.tabs button{
+ flex:1;
+ background:#2a2a2a;
+ color:#fff;
+ border:0;
+ padding:12px;
+ border-radius:10px;
+ cursor:pointer;
+ font-weight:bold;
+}
+
+.tabs button.active{
+ background:#22ff88;
+ color:#000;
+}
+
+.form{
+ display:none;
+ text-align:left;
+}
+
 .form.active{display:block}
-label{font-size:13px;color:#aaa}
-input{width:100%;padding:13px;border-radius:10px;border:0;margin:6px 0 14px;font-size:16px;background:#2a2a2a;color:#fff;outline:none}
-input:focus{outline:2px solid #22ff88}
-.btn{width:100%;background:#22ff88;color:#000;border:0;padding:14px;border-radius:10px;font-weight:bold;font-size:16px;cursor:pointer;margin-top:5px}
-.msg{font-size:13px;min-height:20px;text-align:center;margin-top:12px;overflow-wrap:anywhere}
+
+label{
+ font-size:13px;
+ color:#aaa;
+}
+
+input{
+ width:100%;
+ padding:13px;
+ border-radius:10px;
+ border:0;
+ margin:6px 0 14px;
+ font-size:16px;
+ background:#2a2a2a;
+ color:#fff;
+ outline:none;
+}
+
+input:focus{
+ outline:2px solid #22ff88;
+}
+
+.btn{
+ width:100%;
+ background:#22ff88;
+ color:#000;
+ border:0;
+ padding:14px;
+ border-radius:10px;
+ font-weight:bold;
+ font-size:16px;
+ cursor:pointer;
+ margin-top:5px;
+}
+
+.btnDark{
+ width:100%;
+ background:#333;
+ color:#fff;
+ border:0;
+ padding:12px;
+ border-radius:10px;
+ margin-top:10px;
+ cursor:pointer;
+}
+
+button:disabled{
+ opacity:.5;
+ cursor:not-allowed;
+}
+
+.msg{
+ font-size:13px;
+ min-height:20px;
+ text-align:center;
+ margin-top:12px;
+ overflow-wrap:anywhere;
+}
+
 .error{color:#ff6666}
 .success{color:#22ff88}
-.note{font-size:12px;color:#999;line-height:1.5;margin-top:18px}
+
+.note{
+ font-size:12px;
+ color:#999;
+ line-height:1.5;
+ margin-top:18px;
+}
+
+.hidden{
+ display:none!important;
+}
+
+.otp{
+ text-align:center;
+ font-size:28px;
+ letter-spacing:8px;
+ font-weight:bold;
+}
+
+.verifyTitle{
+ text-align:center;
+ color:#22ff88;
+}
+
+.verifyInfo{
+ text-align:center;
+ font-size:14px;
+ color:#aaa;
+ line-height:1.6;
+ overflow-wrap:anywhere;
+}
+
+.mailIcon{
+ font-size:45px;
+ text-align:center;
+}
+
+.timer{
+ text-align:center;
+ color:#aaa;
+ font-size:13px;
+ margin-top:12px;
+}
 </style>
 </head>
+
 <body>
+
 <div class="box">
-  <h1>Score<span>Zone</span></h1>
-  <p class="sub">Obstawiaj wyniki z kumplami ⚽</p>
 
-  <div class="tabs">
-    <button id="tabLogin" class="active" type="button" onclick="showForm('login')">Logowanie</button>
-    <button id="tabRegister" type="button" onclick="showForm('register')">Rejestracja</button>
-  </div>
+<h1>Score<span>Zone</span></h1>
 
-  <form id="loginForm" class="form active">
-    <label for="loginEmail">Email</label>
-    <input id="loginEmail" type="email" autocomplete="email" required placeholder="Email">
+<p class="sub">
+ Typuj wyniki z kumplami ⚽
+</p>
 
-    <label for="loginPassword">Hasło</label>
-    <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Hasło">
+<div class="tabs" id="tabs">
+ <button id="tabLogin" class="active"
+ type="button" onclick="showForm('login')">
+ Logowanie
+ </button>
 
-    <button class="btn" type="submit">Zaloguj się</button>
-    <div id="loginMessage" class="msg"></div>
-  </form>
+ <button id="tabRegister"
+ type="button" onclick="showForm('register')">
+ Rejestracja
+ </button>
+</div>
 
-  <form id="registerForm" class="form">
-    <label for="registerNickname">Nickname</label>
-    <input id="registerNickname" type="text" maxlength="15" minlength="3" autocomplete="nickname" required placeholder="Nickname">
+<!-- LOGOWANIE -->
 
-    <label for="registerEmail">Email</label>
-    <input id="registerEmail" type="email" autocomplete="email" required placeholder="Email">
+<form id="loginForm" class="form active">
 
-    <label for="registerPassword">Hasło (minimum 8 znaków)</label>
-    <input id="registerPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Hasło">
+<label>Email</label>
+<input id="loginEmail"
+ type="email"
+ autocomplete="email"
+ required
+ placeholder="Email">
 
-    <button class="btn" type="submit">Utwórz konto</button>
-    <div id="registerMessage" class="msg"></div>
-  </form>
+<label>Hasło</label>
+<input id="loginPassword"
+ type="password"
+ autocomplete="current-password"
+ required
+ placeholder="Hasło">
 
-  <p class="note">Do rejestracji i logowania używamy bezpiecznego Supabase Auth. Jeśli w projekcie włączono potwierdzanie adresu e-mail, sprawdź swoją skrzynkę.</p>
+<button class="btn" type="submit">
+ Zaloguj się
+</button>
+
+<div id="loginMessage" class="msg"></div>
+
+</form>
+
+<!-- REJESTRACJA -->
+
+<form id="registerForm" class="form">
+
+<label>Nickname</label>
+<input id="registerNickname"
+ type="text"
+ minlength="3"
+ maxlength="15"
+ required
+ placeholder="Nickname">
+
+<label>Email</label>
+<input id="registerEmail"
+ type="email"
+ autocomplete="email"
+ required
+ placeholder="Email">
+
+<label>Hasło (minimum 8 znaków)</label>
+<input id="registerPassword"
+ type="password"
+ minlength="8"
+ autocomplete="new-password"
+ required
+ placeholder="Hasło">
+
+<button class="btn" type="submit">
+ Utwórz konto
+</button>
+
+<div id="registerMessage" class="msg"></div>
+
+</form>
+
+<!-- WERYFIKACJA KODEM -->
+
+<form id="verifyForm" class="form">
+
+<div class="mailIcon">📩</div>
+
+<h2 class="verifyTitle">
+ Potwierdź swój e-mail
+</h2>
+
+<p class="verifyInfo">
+ Kod weryfikacyjny został zamówiony na adres:
+ <br>
+ <strong id="verifyEmail"></strong>
+</p>
+
+<label>Kod weryfikacyjny</label>
+
+<input id="verifyCode"
+ class="otp"
+ type="text"
+ inputmode="numeric"
+ autocomplete="one-time-code"
+ pattern="[0-9]{6}"
+ maxlength="6"
+ minlength="6"
+ placeholder="000000"
+ required>
+
+<button class="btn" type="submit">
+ Potwierdź kod
+</button>
+
+<div id="verifyMessage" class="msg"></div>
+
+<div id="timer" class="timer"></div>
+
+<button id="resendButton"
+ class="btnDark"
+ type="button"
+ onclick="resendCode()">
+ Wyślij kod ponownie
+</button>
+
+<button class="btnDark"
+ type="button"
+ onclick="showForm('login')">
+ Wróć do logowania
+</button>
+
+</form>
+
+<p class="note">
+ ScoreZone • Bezpieczne logowanie i rejestracja
+</p>
+
 </div>
 
 <script>
-const SUPABASE_URL = "https://rzwrkaxkaejniywxjxyq.supabase.co";
-const SUPABASE_KEY = "sb_publishable_u_OyFkifaEC6zLeZpRnogw_Eu12g9TD";
 
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPABASE_URL =
+"https://rzwrkaxkaejniywxjxyq.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_u_OyFkifaEC6zLeZpRnogw_Eu12g9TD";
+
+const sb = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
+
+let pendingEmail = "";
+let timerInterval = null;
+let secondsLeft = 0;
+
+function el(id){
+ return document.getElementById(id);
+}
 
 function showForm(which){
-  document.getElementById("loginForm").classList.toggle("active",which==="login");
-  document.getElementById("registerForm").classList.toggle("active",which==="register");
-  document.getElementById("tabLogin").classList.toggle("active",which==="login");
-  document.getElementById("tabRegister").classList.toggle("active",which==="register");
+
+ el("loginForm").classList.toggle(
+ "active",which==="login");
+
+ el("registerForm").classList.toggle(
+ "active",which==="register");
+
+ el("verifyForm").classList.toggle(
+ "active",which==="verify");
+
+ el("tabLogin").classList.toggle(
+ "active",which==="login");
+
+ el("tabRegister").classList.toggle(
+ "active",which==="register");
+
+ el("tabs").classList.toggle(
+ "hidden",which==="verify");
+
 }
 
 function setMessage(id,text,type){
-  const el=document.getElementById(id);
-  el.textContent=text;
-  el.className="msg "+(type||"");
+
+ const element=el(id);
+
+ element.textContent=text;
+ element.className="msg "+(type||"");
+
 }
+
+function openVerification(email){
+
+ pendingEmail=email;
+
+ el("verifyEmail").textContent=email;
+ el("verifyCode").value="";
+
+ showForm("verify");
+ el("verifyCode").focus();
+
+}
+
+function startTimer(){
+
+ clearInterval(timerInterval);
+
+ secondsLeft=60;
+
+ el("resendButton").disabled=true;
+
+ el("timer").textContent=
+ "Ponowna wysyłka za 60 s";
+
+ timerInterval=setInterval(()=>{
+
+ secondsLeft--;
+
+ el("timer").textContent=
+ "Ponowna wysyłka za "+secondsLeft+" s";
+
+ if(secondsLeft<=0){
+
+ clearInterval(timerInterval);
+
+ el("resendButton").disabled=false;
+ el("timer").textContent="";
+
+ }
+
+ },1000);
+
+}
+
+/* SPRAWDZANIE SESJI */
 
 async function redirectIfLoggedIn(){
-  const {data:{session}}=await sb.auth.getSession();
-  if(session) location.replace("main.html");
+
+ const {data:{session}}=
+ await sb.auth.getSession();
+
+ if(session){
+ location.replace("main.html");
+ }
+
 }
 
-document.getElementById("loginForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  setMessage("loginMessage","Loguję…","");
+/* LOGOWANIE */
 
-  const email=document.getElementById("loginEmail").value.trim().toLowerCase();
-  const password=document.getElementById("loginPassword").value;
+el("loginForm").addEventListener(
+ "submit",async e=>{
 
-  const {error}=await sb.auth.signInWithPassword({email,password});
+ e.preventDefault();
 
-  if(error){
-    setMessage("loginMessage","Nie udało się zalogować: "+error.message,"error");
-    return;
-  }
+ const button=e.target.querySelector(
+ 'button[type="submit"]'
+ );
 
-  location.href="main.html";
+ button.disabled=true;
+
+ setMessage(
+ "loginMessage","Logowanie...",""
+ );
+
+ const email=el("loginEmail")
+ .value.trim().toLowerCase();
+
+ const password=el("loginPassword").value;
+
+ try{
+
+ const {error}=await sb.auth.signInWithPassword({
+ email,
+ password
+ });
+
+ if(error){
+
+ if(error.code==="email_not_confirmed"){
+
+ openVerification(email);
+
+ setMessage(
+ "verifyMessage",
+ "Potwierdź e-mail. Jeśli nie masz kodu, zamów nowy.",
+ "error"
+ );
+
+ return;
+
+ }
+
+ throw error;
+
+ }
+
+ location.replace("main.html");
+
+ }catch(error){
+
+ setMessage(
+ "loginMessage",
+ "Błąd logowania: "+error.message,
+ "error"
+ );
+
+ }finally{
+
+ button.disabled=false;
+
+ }
+
 });
 
-document.getElementById("registerForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  setMessage("registerMessage","Tworzę konto…","");
+/* REJESTRACJA */
 
-  const nickname=document.getElementById("registerNickname").value.trim();
-  const email=document.getElementById("registerEmail").value.trim().toLowerCase();
-  const password=document.getElementById("registerPassword").value;
+el("registerForm").addEventListener(
+ "submit",async e=>{
 
-  if(nickname.length<3){
-    setMessage("registerMessage","Nickname musi mieć co najmniej 3 znaki.","error");
-    return;
-  }
+ e.preventDefault();
 
-  if(password.length<8){
-    setMessage("registerMessage","Hasło musi mieć co najmniej 8 znaków.","error");
-    return;
-  }
+ const nickname=el("registerNickname")
+ .value.trim();
 
-  const {data,error}=await sb.auth.signUp({
-    email,
-    password,
-    options:{
-      data:{nickname},
-      emailRedirectTo:location.origin+location.pathname.replace(/[^/]*$/,"")+"main.html"
-    }
-  });
+ const email=el("registerEmail")
+ .value.trim().toLowerCase();
 
-  if(error){
-    setMessage("registerMessage","Błąd rejestracji: "+error.message,"error");
-    return;
-  }
+ const password=el("registerPassword").value;
 
-  if(data.session){
-    location.href="main.html";
-    return;
-  }
+ if(nickname.length<3 || nickname.length>15){
 
-  setMessage("registerMessage","Konto utworzone. Sprawdź pocztę i kliknij link potwierdzający, a potem zaloguj się.","success");
+ setMessage(
+ "registerMessage",
+ "Nickname musi mieć od 3 do 15 znaków.",
+ "error"
+ );
+
+ return;
+
+ }
+
+ if(password.length<8){
+
+ setMessage(
+ "registerMessage",
+ "Hasło musi mieć minimum 8 znaków.",
+ "error"
+ );
+
+ return;
+
+ }
+
+ const button=e.target.querySelector(
+ 'button[type="submit"]'
+ );
+
+ button.disabled=true;
+
+ setMessage(
+ "registerMessage",
+ "Tworzenie konta...",
+ ""
+ );
+
+ try{
+
+ const {data,error}=await sb.auth.signUp({
+
+ email,
+ password,
+
+ options:{
+ data:{nickname}
+ }
+
+ });
+
+ if(error)throw error;
+
+ if(data.session){
+
+ location.replace("main.html");
+ return;
+
+ }
+
+ el("registerPassword").value="";
+
+ openVerification(email);
+
+ startTimer();
+
+ setMessage(
+ "verifyMessage",
+ "Sprawdź pocztę oraz folder Spam.",
+ "success"
+ );
+
+ }catch(error){
+
+ setMessage(
+ "registerMessage",
+ "Błąd rejestracji: "+error.message,
+ "error"
+ );
+
+ }finally{
+
+ button.disabled=false;
+
+ }
+
 });
+
+/* WERYFIKACJA KODU */
+
+el("verifyForm").addEventListener(
+ "submit",async e=>{
+
+ e.preventDefault();
+
+ const token=el("verifyCode").value.trim();
+
+ if(!/^[0-9]{6}$/.test(token)){
+
+ setMessage(
+ "verifyMessage",
+ "Wpisz poprawny 6-cyfrowy kod.",
+ "error"
+ );
+
+ return;
+
+ }
+
+ if(!pendingEmail)return;
+
+ const button=e.target.querySelector(
+ 'button[type="submit"]'
+ );
+
+ button.disabled=true;
+
+ setMessage(
+ "verifyMessage",
+ "Sprawdzanie kodu...",
+ ""
+ );
+
+ try{
+
+ const {data,error}=await sb.auth.verifyOtp({
+
+ email:pendingEmail,
+ token:token,
+ type:"email"
+
+ });
+
+ if(error)throw error;
+
+ clearInterval(timerInterval);
+
+ setMessage(
+ "verifyMessage",
+ "E-mail potwierdzony!",
+ "success"
+ );
+
+ if(data.session){
+
+ location.replace("main.html");
+
+ }else{
+
+ showForm("login");
+
+ setMessage(
+ "loginMessage",
+ "Konto potwierdzone. Możesz się zalogować.",
+ "success"
+ );
+
+ }
+
+ }catch(error){
+
+ setMessage(
+ "verifyMessage",
+ "Kod jest nieprawidłowy lub wygasł. Spróbuj ponownie.",
+ "error"
+ );
+
+ }finally{
+
+ button.disabled=false;
+
+ }
+
+});
+
+/* PONOWNA WYSYŁKA */
+
+async function resendCode(){
+
+ if(!pendingEmail||secondsLeft>0)return;
+
+ el("resendButton").disabled=true;
+
+ setMessage(
+ "verifyMessage",
+ "Wysyłanie nowego kodu...",
+ ""
+ );
+
+ try{
+
+ const {error}=await sb.auth.resend({
+
+ type:"signup",
+ email:pendingEmail
+
+ });
+
+ if(error)throw error;
+
+ setMessage(
+ "verifyMessage",
+ "Zamówiono nowy kod. Sprawdź pocztę.",
+ "success"
+ );
+
+ startTimer();
+
+ }catch(error){
+
+ setMessage(
+ "verifyMessage",
+ "Błąd wysyłania: "+error.message,
+ "error"
+ );
+
+ el("resendButton").disabled=false;
+
+ }
+
+}
 
 redirectIfLoggedIn();
+
 </script>
+
 </body>
 </html>
