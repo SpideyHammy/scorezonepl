@@ -94,7 +94,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
   <section id="tabMecze">
     <div id="adminMecze" class="card adminPanel hidden">
       <h3>🛠️ Panel administratora – mecze</h3>
-      <p class="small">Dodawaj mecze i zapisuj ich końcowe wyniki.</p>
+      <p class="small"></p>
       <label>Gospodarze</label>
       <input id="admDom" class="inputTxt" placeholder="np. Legia Warszawa" maxlength="60">
       <label>Goście</label>
@@ -121,14 +121,14 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
   <section id="tabTabele" class="hidden">
     <div class="card">
       <h3>➕ Stwórz własną ligę</h3>
-      <p class="small">Stwórz ligę dla znajomych, klasy lub rodziny.</p>
+      <p class="small"></p>
       <input id="nazwaTabeli" class="inputTxt" maxlength="40" placeholder="Nazwa ligi">
       <button class="btnGreen" onclick="stworzTabele()">Stwórz ligę</button>
     </div>
 
     <div class="card">
       <h3>🔑 Dołącz do ligi</h3>
-      <p class="small">Wpisz kod zaproszenia od znajomego.</p>
+      <p class="small"></p>
       <input id="kodDolacz" class="inputTxt" maxlength="10" placeholder="Kod zaproszenia">
       <button class="btnGreen" onclick="dolaczDoTabeli()">Dołącz</button>
     </div>
@@ -151,9 +151,6 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 <script>
 "use strict";
 
-/* =========================
-   KONFIGURACJA SUPABASE
-========================= */
 
 const SUPABASE_URL = "https://rzwrkaxkaejniywxjxyq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_u_OyFkifaEC6zLeZpRnogw_Eu12g9TD";
@@ -162,9 +159,6 @@ const DONATE_LINK = "https://tipply.pl";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 document.getElementById("donateBtn").href = DONATE_LINK;
 
-/* =========================
-   STAN APLIKACJI
-========================= */
 
 let session = null;
 let user = null;
@@ -184,9 +178,6 @@ const DRUZYNY = [
  "Wisła Płock","Śląsk Wrocław","Wieczysta Kraków"
 ];
 
-/* =========================
-   POMOCNICZE
-========================= */
 
 function el(id){return document.getElementById(id);}
 
@@ -235,9 +226,6 @@ function losowyKod(){
  return result;
 }
 
-/* =========================
-   LOGOWANIE I PROFIL
-========================= */
 
 async function wyloguj(){
  await sb.auth.signOut();
@@ -307,9 +295,6 @@ async function start(){
  }
 }
 
-/* =========================
-   ZAKŁADKI
-========================= */
 
 function pokazTab(tab){
  const tabs=["mecze","ranking","moje","tabele"];
@@ -324,9 +309,6 @@ function pokazTab(tab){
  if(tab==="tabele")pokazTabele();
 }
 
-/* =========================
-   STATUS ONLINE / OFFLINE
-========================= */
 
 function aktualizujStatusOffline(){
  el("offlineInfo").style.display=navigator.onLine?"none":"block";
@@ -348,9 +330,6 @@ window.addEventListener("offline",()=>{
 
 aktualizujStatusOffline();
 
-/* =========================
-   OFFLINE – KOLEJKA TYPÓW
-========================= */
 
 function kluczKolejki(){
  return "scorezone_offline_queue_"+user.id;
@@ -404,9 +383,6 @@ async function synchronizujOffline(){
  }
 }
 
-/* =========================
-   MECZE – POBIERANIE
-========================= */
 
 async function pobierzMecze(){
  const {data,error}=await sb
@@ -440,13 +416,11 @@ async function pobierzTypy(){
  (data||[]).forEach(item=>{
   mojeTypy[item.match_id]=item.prediction;
  });
+ pobierzKolejke().forEach(item=>{mojeTypy[item.matchId]=item.typ;});
 
  rysujMecze();
 }
 
-/* =========================
-   MECZE – WYŚWIETLANIE
-========================= */
 
 function rysujMecze(){
  const host=el("listaMeczow");
@@ -525,9 +499,6 @@ function rysujMecze(){
  }).join("");
 }
 
-/* =========================
-   TYPowanie
-========================= */
 
 async function obstaw(id,typ){
  const mecz=meczeCache.find(m=>String(m.id)===String(id));
@@ -563,9 +534,6 @@ async function obstaw(id,typ){
  komunikat("✅ Typ zapisany!");
 }
 
-/* =========================
-   PANEL ADMINA – MECZE
-========================= */
 
 async function adminDodajMecz(){
  if(!czyAdmin)return;
@@ -654,9 +622,6 @@ async function usunMecz(id){
  await pobierzTypy();
 }
 
-/* =========================
-   RANKING GŁÓWNY
-========================= */
 
 async function pokazRanking(){
  const host=el("rankingLista");
@@ -686,16 +651,26 @@ async function pokazRanking(){
    <div class="row">
     <span>${i+1}. ${escapeHTML(u.nickname)} ${mine?"(Ty)":""}</span>
     <b>${u.points||0} pkt</b>
+     ${czyAdmin?`<button class="btnDark" onclick="zmienPunkty('${u.id}')">Edytuj punkty</button>`:""}
    </div>`;
 
   return score;
  }).join("")||"Brak graczy.";
 }
 
-/* =========================
-   MOJE TYPY
-========================= */
 
+async function zmienPunkty(id){
+ if(!czyAdmin)return;
+ const {data,error}=await sb.from("scorezone_bonus_points").select("points").eq("user_id",id).maybeSingle();
+ if(error){komunikat(error.message);return;}
+ const raw=prompt("Punkty dodatkowe (mogą być ujemne):",String(data?.points??0));
+ if(raw===null||!/^[-]?\d+$/.test(raw.trim()))return;
+ const points=Number(raw);
+ if(!Number.isSafeInteger(points)||points<-2147483648||points>2147483647)return;
+ const {error:err}=await sb.from("scorezone_bonus_points").upsert({user_id:id,points},{onConflict:"user_id"});
+ if(err){komunikat(err.message);return;}
+ await pokazRanking();
+}
 async function pokazMoje(){
  const host=el("mojeLista");
 
@@ -731,9 +706,6 @@ async function pokazMoje(){
  }).join("");
 }
 
-/* =========================
-   WŁASNE LIGI
-========================= */
 
 async function stworzTabele(){
  const name=el("nazwaTabeli").value.trim();
@@ -744,7 +716,7 @@ async function stworzTabele(){
  }
 
  const {data,error}=await sb.rpc("scorezone_create_league",{
-  league_name:name
+  p_name:name
  });
 
  if(error){
@@ -753,7 +725,7 @@ async function stworzTabele(){
  }
 
  el("nazwaTabeli").value="";
- komunikat("🏆 Liga utworzona! Kod zaproszenia: "+data);
+ komunikat("Liga utworzona!");
  await pokazTabele();
 }
 
@@ -766,7 +738,7 @@ async function dolaczDoTabeli(){
  }
 
  const {error}=await sb.rpc("scorezone_join_league",{
-  invite_code_input:code
+  p_code:code
  });
 
  if(error){
@@ -781,166 +753,47 @@ async function dolaczDoTabeli(){
 
 async function pokazTabele(){
  const host=el("listaTabel");
- host.textContent="Ładowanie lig...";
-
- const {data,error}=await sb
-  .from("scorezone_leagues")
-  .select("id,name,invite_code,owner_id,created_at")
-  .order("created_at",{ascending:false});
-
- if(error){
-  host.textContent="Błąd pobierania lig: "+error.message;
-  return;
- }
-
- if(!data||!data.length){
-  host.textContent="Nie masz jeszcze żadnej ligi. Stwórz swoją lub dołącz kodem.";
-  return;
- }
-
- const memberResults=await Promise.all(data.map(async league=>{
-  const {data:memberData}=await sb
-   .from("scorezone_league_members")
-   .select("user_id")
-   .eq("league_id",league.id);
-
-  return {...league,members:memberData||[]};
- }));
-
- host.innerHTML=memberResults.map(l=>{
-  const mine=l.owner_id===user.id;
-  const joined=l.members.some(m=>m.user_id===user.id);
-
-  return `
-   <div class="tabelaBox ${wybranaTabelaId===l.id?"active":""}">
-    <b>${escapeHTML(l.name)}</b>
-    <div class="small">${l.members.length} graczy • Kod: ${escapeHTML(l.invite_code)}</div>
-    <div class="leagueActions">
-     <button class="btnDark" onclick="pokazSzczegolyTabeli('${l.id}')">Zobacz ranking</button>
-     ${mine?`<button class="btnRed" onclick="usunTabele('${l.id}')">Usuń ligę</button>`:joined?`<button class="btnRed" onclick="wyjdzZTabeli('${l.id}')">Opuść ligę</button>`:""}
-    </div>
-   </div>`;
- }).join("");
+ const {data,error}=await sb.rpc("scorezone_my_leagues");
+ if(error){host.textContent=error.message;return;}
+ host.innerHTML=(data||[]).map(l=>`
+ <div class="tabelaBox">
+ <b>${escapeHTML(l.name)}</b>
+ <div class="small">${l.member_count} graczy • Kod: ${escapeHTML(l.code)}</div>
+ <div class="leagueActions">
+ <button class="btnDark" onclick="pokazSzczegolyTabeli('${l.id}')">Ranking</button>
+ ${l.owner_id===user.id?(String(l.id)==="1"?"":`<button class="btnRed" onclick="usunTabele('${l.id}')">Usuń ligę</button>`):`<button class="btnRed" onclick="wyjdzZTabeli('${l.id}')">Opuść ligę</button>`}
+ </div></div>`).join("")||"Brak lig.";
 }
-
 async function pokazSzczegolyTabeli(id){
+ const {data:leagues,error}=await sb.rpc("scorezone_my_leagues");
+ const league=(leagues||[]).find(l=>String(l.id)===String(id));
+ if(error||!league){komunikat("Nie udało się pobrać ligi.");return;}
+ const {data:ranking,error:err}=await sb.rpc("scorezone_league_ranking",{p_league_id:id});
+ if(err){komunikat(err.message);return;}
  wybranaTabelaId=id;
-
- const {data:league,error}=await sb
-  .from("scorezone_leagues")
-  .select("id,name,invite_code,owner_id")
-  .eq("id",id)
-  .maybeSingle();
-
- if(error||!league){
-  komunikat("Nie udało się pobrać ligi.");
-  return;
- }
-
- const {data:members,error:memberError}=await sb
-  .from("scorezone_league_members")
-  .select("user_id")
-  .eq("league_id",id);
-
- if(memberError){
-  komunikat("Błąd pobierania członków: "+memberError.message);
-  return;
- }
-
- const memberIds=(members||[]).map(m=>m.user_id);
-
- const {data:profiles,error:profileError}=await sb
-  .from("scorezone_users")
-  .select("id,nickname")
-  .in("id",memberIds.length?memberIds:[user.id]);
-
- if(profileError){
-  komunikat("Błąd profili ligi: "+profileError.message);
-  return;
- }
-
- const {data:ranking,error:rankingError}=await sb
-  .from("scorezone_scoreboard")
-  .select("id,nickname,points")
-  .in("id",memberIds.length?memberIds:[user.id])
-  .order("points",{ascending:false});
-
- if(rankingError){
-  komunikat("Błąd rankingu ligi: "+rankingError.message);
-  return;
- }
-
  el("szczegolyTabeli").classList.remove("hidden");
- el("nazwaWybranej").textContent="🏆 "+league.name;
- el("kodWybranej").innerHTML=`<div class="kod">KOD: ${escapeHTML(league.invite_code)}</div><p class="small">Wyślij kod znajomym, żeby dołączyli.</p>`;
- el("czlonkowieWybranej").textContent="Gracze: "+(profiles||[]).map(p=>p.nickname).join(", ");
-
- el("rankingWybranej").innerHTML=(ranking||[]).map((p,i)=>`
-  <div class="row">
-   <span>${i+1}. ${escapeHTML(p.nickname)} ${p.id===user.id?"(Ty)":""}</span>
-   <b>${p.points||0} pkt</b>
-  </div>`).join("")||"Brak graczy.";
-
- const owner=league.owner_id===user.id;
- const actions=el("akcjeTabeli");
- actions.innerHTML="";
-
- if(owner||czyAdmin){
-  const button=document.createElement("button");
-  button.className="btnRed";
-  button.textContent="Usuń ligę";
-  button.onclick=()=>usunTabele(id);
-  actions.appendChild(button);
- }else{
-  const button=document.createElement("button");
-  button.className="btnRed";
-  button.textContent="Opuść ligę";
-  button.onclick=()=>wyjdzZTabeli(id);
-  actions.appendChild(button);
- }
-
- await pokazTabele();
+ el("nazwaWybranej").textContent=league.name;
+ el("kodWybranej").innerHTML=`<div class="kod">${escapeHTML(league.code)}</div>`;
+ el("czlonkowieWybranej").textContent="Gracze: "+league.member_count;
+ el("rankingWybranej").innerHTML=(ranking||[]).map((p,i)=>`<div class="row"><span>${i+1}. ${escapeHTML(p.nickname)} ${p.user_id===user.id?"(Ty)":""}</span><b>${p.points} pkt</b></div>`).join("")||"Brak graczy.";
+ el("akcjeTabeli").innerHTML="";
 }
-
 async function usunTabele(id){
- if(!confirm("Na pewno usunąć tę ligę?"))return;
-
- const {error}=await sb.from("scorezone_leagues").delete().eq("id",id);
-
- if(error){
-  komunikat("Nie udało się usunąć ligi: "+error.message);
-  return;
- }
-
+ if(!confirm("Usunąć ligę?"))return;
+ const {error}=await sb.rpc("scorezone_delete_league",{p_league_id:id});
+ if(error){komunikat(error.message);return;}
  el("szczegolyTabeli").classList.add("hidden");
  wybranaTabelaId=null;
- komunikat("Liga usunięta.");
  await pokazTabele();
 }
-
 async function wyjdzZTabeli(id){
- if(!confirm("Na pewno opuścić tę ligę?"))return;
-
- const {error}=await sb
-  .from("scorezone_league_members")
-  .delete()
-  .eq("league_id",id)
-  .eq("user_id",user.id);
-
- if(error){
-  komunikat("Nie udało się opuścić ligi: "+error.message);
-  return;
- }
-
+ if(!confirm("Opuścić ligę?"))return;
+ const {error}=await sb.rpc("scorezone_leave_league",{p_league_id:id});
+ if(error){komunikat(error.message);return;}
  el("szczegolyTabeli").classList.add("hidden");
  wybranaTabelaId=null;
- komunikat("Opuściłeś ligę.");
  await pokazTabele();
 }
-
-/* =========================
-   START
-========================= */
 
 start();
 </script>
