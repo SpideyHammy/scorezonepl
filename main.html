@@ -63,6 +63,11 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
  .tabs button{min-width:42%}
  .row{flex-wrap:wrap}
 }
+.matchFilters{display:flex;gap:6px;margin:12px 0}
+.matchFilters button{flex:1;min-width:0;background:#292929;color:white;border:0;border-radius:10px;padding:12px 4px;font-weight:bold;cursor:pointer}
+.matchFilters button.active{background:#22ff88;color:#111}
+.matchDay{color:#ddd;font-size:15px;margin:20px 0 10px;text-transform:capitalize}
+.matchNote{color:#aaa;font-size:12px;margin:8px 0 14px}
 </style>
 </head>
 <body>
@@ -105,6 +110,12 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
       <button id="syncMatchesBtn" class="btnGreen" onclick="adminSynchronizujMecze()">🔄 Synchronizuj mecze Ekstraklasy</button>
       <p id="syncMatchesInfo" class="small" role="status"></p>
     </div>
+    <nav class="matchFilters" aria-label="Filtr meczów">
+      <button id="filterUpcoming" class="active" aria-pressed="true" onclick="ustawFiltrMeczow('upcoming')">Nadchodzące</button>
+      <button id="filterPending" aria-pressed="false" onclick="ustawFiltrMeczow('pending')">W trakcie</button>
+      <button id="filterFinished" aria-pressed="false" onclick="ustawFiltrMeczow('finished')">Zakończone</button>
+    </nav>
+    <div id="matchNote" class="matchNote"></div>
     <div id="listaMeczow" class="small">Ładowanie meczów...</div>
   </section>
 
@@ -170,6 +181,7 @@ let mojeTypy = {};
 let profileCache = [];
 let wybranaTabelaId = null;
 let intervalRefresh = null;
+let filtrMeczow = "upcoming";
 
 const DRUZYNY = [
  "Legia Warszawa","Jagiellonia Białystok","Lech Poznań",
@@ -195,7 +207,7 @@ function escapeHTML(value){
 
 function dataPL(value){
  return new Date(value).toLocaleString("pl-PL",{
-  day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"
+  day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Warsaw"
  });
 }
 
@@ -289,6 +301,9 @@ async function start(){
    if(navigator.onLine){
     await pobierzMecze();
     await pobierzTypy();
+    if(!el("tabMoje").classList.contains("hidden"))pokazMoje();
+   }else{
+    rysujMecze();
    }
   },60000);
 
@@ -424,15 +439,52 @@ async function pobierzTypy(){
 }
 
 
+function grupaMeczu(m, now=Date.now()){
+ if(m.status==="finished")return "finished";
+ if(m.status==="scheduled" && new Date(m.starts_at).getTime()>now)return "upcoming";
+ return "pending";
+}
+
+function ustawFiltrMeczow(filtr){
+ if(!["upcoming","pending","finished"].includes(filtr))return;
+ filtrMeczow=filtr;
+ rysujMecze();
+}
+
+function dzienMeczu(value){
+ return new Date(value).toLocaleDateString("pl-PL",{
+  weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Europe/Warsaw"
+ });
+}
+
 function rysujMecze(){
  const host=el("listaMeczow");
 
- if(!meczeCache.length){
-  host.innerHTML='<div class="card">Nie dodano jeszcze meczów. Administrator może dodać pierwszy mecz.</div>';
+
+ const now=Date.now();
+ const groups={upcoming:[],pending:[],finished:[]};
+ for(const m of meczeCache)groups[grupaMeczu(m,now)].push(m);
+ const labels={upcoming:"Nadchodzące",pending:"W trakcie",finished:"Zakończone"};
+ const buttons={upcoming:"filterUpcoming",pending:"filterPending",finished:"filterFinished"};
+ for(const key of Object.keys(groups)){
+  const btn=el(buttons[key]);
+  btn.textContent=labels[key]+" ("+groups[key].length+")";
+  btn.classList.toggle("active",key===filtrMeczow);
+  btn.setAttribute("aria-pressed",String(key===filtrMeczow));
+ }
+ el("matchNote").textContent=filtrMeczow==="pending"?
+  "Rozpoczęte lub oczekujące na potwierdzenie wyniku. To nie jest transmisja na żywo.":"";
+ const lista=groups[filtrMeczow].sort((a,b)=>
+  (new Date(a.starts_at)-new Date(b.starts_at))*(filtrMeczow==="upcoming"?1:-1));
+ if(!lista.length){
+  host.innerHTML='<div class="card">Brak meczów w tej kategorii.</div>';
   return;
  }
-
- host.innerHTML=meczeCache.map(m=>{
+ let poprzedniDzien="";
+ host.innerHTML=lista.map(m=>{
+   const dzien=dzienMeczu(m.starts_at);
+   const naglowek=dzien!==poprzedniDzien?`<h3 class="matchDay">${escapeHTML(dzien)}</h3>`:"";
+   poprzedniDzien=dzien;
   const id=m.id;
   const typ=mojeTypy[id];
   const open=moznaObstawiac(m);
@@ -486,7 +538,7 @@ function rysujMecze(){
   }
 
   return `
-   <article class="card">
+    ${naglowek}<article class="card">
     <div class="liga">EKSTRAKLASA • ${dataPL(m.starts_at)} ${koniec?"• KONIEC":""}</div>
     <div class="mecz">
      <b>${escapeHTML(m.home_team)}</b>
