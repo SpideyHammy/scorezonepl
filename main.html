@@ -102,6 +102,8 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
       <label>Data i godzina</label>
       <input id="admData" class="inputTxt" type="datetime-local">
       <button class="btnGreen" onclick="adminDodajMecz()">➕ Dodaj mecz</button>
+      <button id="syncMatchesBtn" class="btnGreen" onclick="adminSynchronizujMecze()">🔄 Synchronizuj mecze Ekstraklasy</button>
+      <p id="syncMatchesInfo" class="small" role="status"></p>
     </div>
     <div id="listaMeczow" class="small">Ładowanie meczów...</div>
   </section>
@@ -534,6 +536,31 @@ async function obstaw(id,typ){
  komunikat("✅ Typ zapisany!");
 }
 
+
+async function adminSynchronizujMecze(){
+ if(!czyAdmin)return;
+ const btn=el("syncMatchesBtn"), info=el("syncMatchesInfo");
+ if(btn.disabled)return;
+ btn.disabled=true;
+ info.textContent="Pobieranie terminarza i wyników...";
+ try{
+  const {data:{session:current},error:authError}=await sb.auth.getSession();
+  if(authError||!current)throw new Error("Zaloguj się ponownie.");
+  const {data,error}=await sb.functions.invoke("sync-matches",{
+   headers:{Authorization:"Bearer "+current.access_token},body:{}
+  });
+  if(error){
+   let detail=error.message;
+   try{const result=await error.context.json();detail=result.error||detail;}catch{}
+   throw new Error(detail);
+  }
+  if(!data?.success)throw new Error(data?.error||"Nieznana odpowiedź API");
+  info.textContent="✅ Pobrane mecze: "+data.matches+" • Pominięte: "+data.skipped;
+  await pobierzMecze();
+  await pobierzTypy();
+ }catch(error){info.textContent="Błąd synchronizacji: "+error.message;}
+ finally{btn.disabled=false;}
+}
 
 async function adminDodajMecz(){
  if(!czyAdmin)return;
