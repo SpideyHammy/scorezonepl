@@ -78,20 +78,20 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 <body>
 
 <header class="top">
-  <h1>Score<span>Zone+</span> ⚽</h1>
+  <h1>Score<span>Zone+</span></h1>
   <div class="topBtns">
-    <a class="btnDonate" id="donateBtn" href="https://tipply.pl" target="_blank" rel="noopener">💰 Wesprzyj</a>
+    <a class="btnDonate" id="donateBtn" href="#" target="_blank" rel="noopener">Wesprzyj</a>
     <button onclick="wyloguj()">Wyloguj</button>
   </div>
 </header>
 
 <main class="wrap">
   <p style="text-align:center;color:#aaa;margin:5px 0">
-    Witaj, <b id="nick" style="color:#fff">Ładowanie...</b> | Ekstraklasa 🇵🇱
+    Witaj, <b id="nick" style="color:#fff">Ładowanie...</b> | Ekstraklasa
   </p>
 
-  <div class="autoInfo" id="autoInfo">🤖 Auto-punkty: trafiony typ 1X2 = 1 pkt</div>
-  <div class="offlineInfo" id="offlineInfo">📴 Jesteś offline. Twoje nowe typy zostaną zapisane do synchronizacji.</div>
+  <div class="autoInfo" id="autoInfo">Auto-punkty: trafiony typ 1X2 = 1 pkt</div>
+  <div class="offlineInfo" id="offlineInfo">Jesteś offline. Twoje nowe typy zostaną zapisane do synchronizacji.</div>
   <div class="message" id="message"></div>
 
   <nav class="tabs">
@@ -103,7 +103,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 
   <section id="tabMecze">
     <div id="adminMecze" class="card adminPanel hidden">
-      <h3>🛠️ Panel administratora – mecze</h3>
+      <h3>Panel administratora – mecze</h3>
       <p class="small"></p>
       <label>Gospodarze</label>
       <input id="admDom" class="inputTxt" placeholder="np. Legia Warszawa" maxlength="60">
@@ -113,8 +113,8 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
       <input id="admData" class="inputTxt" type="datetime-local">
       <label>Numer kolejki (1–34)</label>
       <input id="admRound" class="inputTxt" type="number" min="1" max="34" placeholder="Numer kolejki">
-      <button class="btnGreen" onclick="adminDodajMecz()">➕ Dodaj mecz</button>
-      <button id="syncMatchesBtn" class="btnGreen" onclick="adminSynchronizujMecze()">🔄 Synchronizuj mecze Ekstraklasy</button>
+      <button class="btnGreen" onclick="adminDodajMecz()">Dodaj mecz</button>
+      <button id="syncMatchesBtn" class="btnGreen" onclick="adminSynchronizujMecze()">Synchronizuj mecze Ekstraklasy</button>
       <p id="syncMatchesInfo" class="small" role="status"></p>
     </div>
     <div class="card">
@@ -125,7 +125,6 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
       </div>
       <div id="roundInfo" class="roundInfo"></div>
       <button class="btnGreen" onclick="wrocDoAktualnej()">Aktualna kolejka</button>
-      <button id="roundUnassigned" class="btnDark hidden" onclick="pokazBezKolejki()">Mecze bez kolejki</button>
     </div>
     <nav class="matchFilters" aria-label="Filtr meczów">
       <button id="filterAll" class="active" aria-pressed="true" onclick="ustawFiltrMeczow('all')">Wszystkie</button>
@@ -139,7 +138,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 
   <section id="tabRanking" class="hidden">
     <div class="card">
-      <h3>🏆 Tabela Główna</h3>
+      <h3>Tabela Główna</h3>
       <div id="adminInfo"></div>
       <div id="rankingLista">Ładowanie...</div>
     </div>
@@ -151,21 +150,21 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 
   <section id="tabTabele" class="hidden">
     <div class="card">
-      <h3>➕ Stwórz własną ligę</h3>
+      <h3>Stwórz własną ligę</h3>
       <p class="small"></p>
       <input id="nazwaTabeli" class="inputTxt" maxlength="40" placeholder="Nazwa ligi">
       <button class="btnGreen" onclick="stworzTabele()">Stwórz ligę</button>
     </div>
 
     <div class="card">
-      <h3>🔑 Dołącz do ligi</h3>
+      <h3>Dołącz do ligi</h3>
       <p class="small"></p>
       <input id="kodDolacz" class="inputTxt" maxlength="10" placeholder="Kod zaproszenia">
       <button class="btnGreen" onclick="dolaczDoTabeli()">Dołącz</button>
     </div>
 
     <div class="card">
-      <h3>📋 Twoje ligi</h3>
+      <h3>Twoje ligi</h3>
       <div id="listaTabel">Ładowanie...</div>
     </div>
 
@@ -185,10 +184,19 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 
 const SUPABASE_URL = "https://rzwrkaxkaejniywxjxyq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_u_OyFkifaEC6zLeZpRnogw_Eu12g9TD";
-const DONATE_LINK = "https://tipply.pl";
+const DONATE_LINK = ""; // Wstaw zatwierdzony link do dobrowolnego wsparcia.
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-document.getElementById("donateBtn").href = DONATE_LINK;
+const donateBtn = document.getElementById("donateBtn");
+if (DONATE_LINK) {
+ donateBtn.href = DONATE_LINK;
+} else {
+ donateBtn.removeAttribute("target");
+ donateBtn.addEventListener("click", e => {
+  e.preventDefault();
+  komunikat("Wsparcie będzie dostępne wkrótce.");
+ });
+}
 
 
 let session = null;
@@ -353,16 +361,16 @@ function aktualizujStatusOffline(){
 
 window.addEventListener("online",async()=>{
  aktualizujStatusOffline();
- el("autoInfo").textContent="✅ Internet wrócił. Synchronizuję dane...";
+ el("autoInfo").textContent="Internet wrócił. Synchronizuję dane...";
  await synchronizujOffline();
  await pobierzMecze();
  await pobierzTypy();
- el("autoInfo").textContent="🤖 Auto-punkty: trafiony typ 1X2 = 1 pkt";
+ el("autoInfo").textContent="Auto-punkty: trafiony typ 1X2 = 1 pkt";
 });
 
 window.addEventListener("offline",()=>{
  aktualizujStatusOffline();
- el("autoInfo").textContent="📴 Tryb offline";
+ el("autoInfo").textContent="Tryb offline";
 });
 
 aktualizujStatusOffline();
@@ -414,7 +422,7 @@ async function synchronizujOffline(){
  await pobierzTypy();
 
  if(pozostale.length===0){
-  komunikat("✅ Typy offline zsynchronizowane.");
+  komunikat("Typy offline zsynchronizowane.");
  }else{
   komunikat("Nie udało się zsynchronizować części typów. Spróbuj ponownie.");
  }
@@ -494,12 +502,6 @@ function wrocDoAktualnej(){
  rysujMecze();
 }
 
-function pokazBezKolejki(){
- wybranaKolejka="unassigned";
- filtrMeczow="all";
- rysujMecze();
-}
-
 function ustawFiltrMeczow(filtr){
  if(!["all","upcoming","pending","finished"].includes(filtr))return;
  filtrMeczow=filtr;
@@ -519,13 +521,11 @@ function rysujMecze(){
  const now=Date.now();
  const aktualna=aktualnaKolejka(now);
  const kolejka=wybranaKolejka??aktualna;
- const bezKolejki=kolejka==="unassigned";
- const meczeKolejki=meczeCache.filter(m=>bezKolejki?numerKolejki(m)===null:numerKolejki(m)===kolejka);
- el("roundTitle").textContent=bezKolejki?"Bez kolejki":kolejka+". kolejka";
+ const meczeKolejki=meczeCache.filter(m=>numerKolejki(m)===kolejka);
+ el("roundTitle").textContent=kolejka+". kolejka";
  el("roundInfo").textContent=(kolejka===aktualna?"Aktualna kolejka • ":"")+meczeKolejki.length+" meczów";
- el("roundPrev").disabled=!bezKolejki&&kolejka<=1;
- el("roundNext").disabled=!bezKolejki&&kolejka>=MAX_KOLEJEK;
- el("roundUnassigned").classList.toggle("hidden",!meczeCache.some(m=>numerKolejki(m)===null));
+ el("roundPrev").disabled=kolejka<=1;
+ el("roundNext").disabled=kolejka>=MAX_KOLEJEK;
  const groups={all:meczeKolejki,upcoming:[],pending:[],finished:[]};
  for(const m of meczeKolejki)groups[grupaMeczu(m,now)].push(m);
  const labels={all:"Wszystkie",upcoming:"Nadchodzące",pending:"W trakcie",finished:"Zakończone"};
@@ -564,9 +564,9 @@ function rysujMecze(){
      <button class="${typ==="X"?"wybrany":""}" onclick="obstaw('${escapeHTML(id)}','X')">X<small>Remis</small></button>
      <button class="${typ==="2"?"wybrany":""}" onclick="obstaw('${escapeHTML(id)}','2')">2<small>${escapeHTML(m.away_team)}</small></button>
     </div>
-    <div class="edytujInfo">${typ?"✏️ Możesz zmienić typ do rozpoczęcia meczu":"Wybierz typ 1X2"}</div>`;
+    <div class="edytujInfo">${typ?"Możesz zmienić typ do rozpoczęcia meczu":"Wybierz typ 1X2"}</div>`;
   }else if(!koniec){
-   typowanie='<div class="zamkniete">🔒 Obstawianie zamknięte</div>';
+   typowanie='<div class="zamkniete">Obstawianie zamknięte</div>';
   }
 
   let wynikHTML="";
@@ -578,7 +578,7 @@ function rysujMecze(){
   if(typ){
    if(koniec){
     const pkt=punktyZaTyp(typ,wynik);
-    statusTypu=`Twój typ: <b>${escapeHTML(nazwaTypu(typ,m))}</b> • ${pkt?'<span class="pkt">+1 pkt ✅</span>':'0 pkt ❌'}`;
+    statusTypu=`Twój typ: <b>${escapeHTML(nazwaTypu(typ,m))}</b> • ${pkt?'<span class="pkt">+1 pkt</span>':'0 pkt'}`;
    }else{
     statusTypu=`Twój typ: <b>${escapeHTML(nazwaTypu(typ,m))}</b>`;
    }
@@ -590,14 +590,14 @@ function rysujMecze(){
   if(czyAdmin){
    adminHTML=`
     <div style="border-top:1px dashed #444;margin-top:12px;padding-top:12px">
-     <div class="small" style="text-align:center">🛠️ PANEL ADMINA</div>
+     <div class="small" style="text-align:center">PANEL ADMINA</div>
      <div class="mecz">
       <input class="inputTxt" style="width:65px;text-align:center" type="number" min="0" max="30" id="homeScore${id}" value="${m.home_score??""}" placeholder="G">
       <span>:</span>
       <input class="inputTxt" style="width:65px;text-align:center" type="number" min="0" max="30" id="awayScore${id}" value="${m.away_score??""}" placeholder="G">
      </div>
-     <button class="btnGreen" onclick="zapiszWynik('${escapeHTML(id)}')">💾 Zapisz wynik</button>
-     <button class="btnRed" onclick="usunMecz('${escapeHTML(id)}')">🗑️ Usuń mecz</button>
+     <button class="btnGreen" onclick="zapiszWynik('${escapeHTML(id)}')">Zapisz wynik</button>
+     <button class="btnRed" onclick="usunMecz('${escapeHTML(id)}')">Usuń mecz</button>
     </div>`;
   }
 
@@ -622,7 +622,7 @@ async function obstaw(id,typ){
  const mecz=meczeCache.find(m=>String(m.id)===String(id));
 
  if(!mecz||!moznaObstawiac(mecz)){
-  komunikat("⛔ Obstawianie tego meczu jest już zamknięte.");
+  komunikat("Obstawianie tego meczu jest już zamknięte.");
   return;
  }
 
@@ -632,7 +632,7 @@ async function obstaw(id,typ){
   mojeTypy[id]=typ;
   dodajDoKolejki(id,typ);
   rysujMecze();
-  komunikat("📴 Typ zapisany lokalnie. Zostanie wysłany po powrocie internetu.");
+  komunikat("Typ zapisany lokalnie. Zostanie wysłany po powrocie internetu.");
   return;
  }
 
@@ -649,7 +649,7 @@ async function obstaw(id,typ){
 
  mojeTypy[id]=typ;
  rysujMecze();
- komunikat("✅ Typ zapisany!");
+ komunikat("Typ zapisany!");
 }
 
 
@@ -671,7 +671,7 @@ async function adminSynchronizujMecze(){
    throw new Error(detail);
   }
   if(!data?.success)throw new Error(data?.error||"Nieznana odpowiedź API");
-  info.textContent="✅ Pobrane mecze: "+data.matches+" • Pominięte: "+data.skipped+(Array.isArray(data.rounds)?" • Kolejki: "+data.rounds.join(", "):"");
+  info.textContent="Pobrane mecze: "+data.matches+" • Pominięte: "+data.skipped+(Array.isArray(data.rounds)?" • Kolejki: "+data.rounds.join(", "):"");
   await pobierzMecze();
   await pobierzTypy();
  }catch(error){info.textContent="Błąd synchronizacji: "+error.message;}
@@ -720,7 +720,7 @@ async function adminDodajMecz(){
  wybranaKolejka=round;
  filtrMeczow="all";
 
- komunikat("✅ Mecz dodany!");
+ komunikat("Mecz dodany!");
  await pobierzMecze();
 }
 
@@ -753,7 +753,7 @@ async function zapiszWynik(id){
   return;
  }
 
- komunikat("✅ Wynik zapisany. Ranking przeliczy punkty automatycznie.");
+ komunikat("Wynik zapisany. Ranking przeliczy punkty automatycznie.");
  await pobierzMecze();
 }
 
@@ -791,9 +791,9 @@ async function pokazRanking(){
  }
 
  if(czyAdmin){
-  el("adminInfo").innerHTML='<div class="adminBox">🛠️ Punkty są obliczane na podstawie wyników meczów.</div>';
+  el("adminInfo").innerHTML='<div class="adminBox">Punkty są obliczane na podstawie wyników meczów.</div>';
  }else{
-  el("adminInfo").innerHTML='<div class="adminBox">🏆 Trafiony typ 1X2 = 1 punkt.</div>';
+  el("adminInfo").innerHTML='<div class="adminBox">Trafiony typ 1X2 = 1 punkt.</div>';
  }
 
  host.innerHTML=(data||[]).map((u,i)=>{
@@ -852,7 +852,7 @@ async function pokazMoje(){
      <b>${escapeHTML(m.home_team)}</b><span class="vs">VS</span><b>${escapeHTML(m.away_team)}</b>
     </div>
     <div class="status">Twój typ: <b>${escapeHTML(nazwaTypu(typ,m))}</b></div>
-    ${koniec?`<div class="status">Wynik: ${m.home_score}:${m.away_score} • ${pkt?'<span class="pkt">+1 pkt ✅</span>':'0 pkt ❌'}</div>`:""}
+    ${koniec?`<div class="status">Wynik: ${m.home_score}:${m.away_score} • ${pkt?'<span class="pkt">+1 pkt</span>':'0 pkt'}</div>`:""}
     ${!koniec&&moznaObstawiac(m)?'<div class="status">Możesz jeszcze zmienić typ w zakładce Mecze.</div>':""}
    </div>`;
  }).join("");
@@ -899,7 +899,7 @@ async function dolaczDoTabeli(){
  }
 
  el("kodDolacz").value="";
- komunikat("✅ Dołączono do ligi!");
+ komunikat("Dołączono do ligi!");
  await pokazTabele();
 }
 
