@@ -68,6 +68,11 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 .matchFilters button.active{background:#22ff88;color:#111}
 .matchDay{color:#ddd;font-size:15px;margin:20px 0 10px;text-transform:capitalize}
 .matchNote{color:#aaa;font-size:12px;margin:8px 0 14px}
+.roundNav{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:8px}
+.roundNav button{background:#333;color:#fff;border:0;border-radius:10px;padding:12px;cursor:pointer;font-size:18px}
+.roundNav button:disabled{opacity:.35;cursor:default}
+.roundTitle{text-align:center;flex:1;font-size:20px;font-weight:bold;color:#22ff88}
+.roundInfo{text-align:center;color:#aaa;font-size:12px;margin:8px 0}
 </style>
 </head>
 <body>
@@ -106,12 +111,25 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
       <input id="admGosc" class="inputTxt" placeholder="np. Lech Poznań" maxlength="60">
       <label>Data i godzina</label>
       <input id="admData" class="inputTxt" type="datetime-local">
+      <label>Numer kolejki (1–34)</label>
+      <input id="admRound" class="inputTxt" type="number" min="1" max="34" placeholder="Numer kolejki">
       <button class="btnGreen" onclick="adminDodajMecz()">➕ Dodaj mecz</button>
       <button id="syncMatchesBtn" class="btnGreen" onclick="adminSynchronizujMecze()">🔄 Synchronizuj mecze Ekstraklasy</button>
       <p id="syncMatchesInfo" class="small" role="status"></p>
     </div>
+    <div class="card">
+      <div class="roundNav">
+        <button id="roundPrev" onclick="zmienKolejke(-1)" aria-label="Poprzednia kolejka">❮</button>
+        <div id="roundTitle" class="roundTitle">Kolejka</div>
+        <button id="roundNext" onclick="zmienKolejke(1)" aria-label="Następna kolejka">❯</button>
+      </div>
+      <div id="roundInfo" class="roundInfo"></div>
+      <button class="btnGreen" onclick="wrocDoAktualnej()">Aktualna kolejka</button>
+      <button id="roundUnassigned" class="btnDark hidden" onclick="pokazBezKolejki()">Mecze bez kolejki</button>
+    </div>
     <nav class="matchFilters" aria-label="Filtr meczów">
-      <button id="filterUpcoming" class="active" aria-pressed="true" onclick="ustawFiltrMeczow('upcoming')">Nadchodzące</button>
+      <button id="filterAll" class="active" aria-pressed="true" onclick="ustawFiltrMeczow('all')">Wszystkie</button>
+      <button id="filterUpcoming" aria-pressed="false" onclick="ustawFiltrMeczow('upcoming')">Nadchodzące</button>
       <button id="filterPending" aria-pressed="false" onclick="ustawFiltrMeczow('pending')">W trakcie</button>
       <button id="filterFinished" aria-pressed="false" onclick="ustawFiltrMeczow('finished')">Zakończone</button>
     </nav>
@@ -181,7 +199,9 @@ let mojeTypy = {};
 let profileCache = [];
 let wybranaTabelaId = null;
 let intervalRefresh = null;
-let filtrMeczow = "upcoming";
+let filtrMeczow = "all";
+let wybranaKolejka = null;
+const MAX_KOLEJEK = 34;
 
 const DRUZYNY = [
  "Legia Warszawa","Jagiellonia Białystok","Lech Poznań",
@@ -445,8 +465,43 @@ function grupaMeczu(m, now=Date.now()){
  return "pending";
 }
 
+function numerKolejki(m){
+ const n=Number(m.round_number);
+ return Number.isInteger(n)&&n>=1&&n<=MAX_KOLEJEK?n:null;
+}
+
+function aktualnaKolejka(now=Date.now()){
+ const mecze=meczeCache.filter(m=>numerKolejki(m)!==null);
+ const aktywne=mecze.filter(m=>m.status!=="finished" && new Date(m.starts_at).getTime()<=now && new Date(m.starts_at).getTime()>now-48*3600000);
+ const przyszle=mecze.filter(m=>m.status==="scheduled" && new Date(m.starts_at).getTime()>now);
+ const wgDaty=(a,b)=>new Date(a.starts_at)-new Date(b.starts_at);
+ if(aktywne.length)return numerKolejki(aktywne.sort(wgDaty)[0]);
+ if(przyszle.length)return numerKolejki(przyszle.sort(wgDaty)[0]);
+ const ostatnia=Math.max(0,...mecze.map(numerKolejki));
+ return ostatnia||1;
+}
+
+function zmienKolejke(krok){
+ const obecna=typeof wybranaKolejka==="number"?wybranaKolejka:aktualnaKolejka();
+ wybranaKolejka=Math.max(1,Math.min(MAX_KOLEJEK,obecna+krok));
+ filtrMeczow="all";
+ rysujMecze();
+}
+
+function wrocDoAktualnej(){
+ wybranaKolejka=null;
+ filtrMeczow="all";
+ rysujMecze();
+}
+
+function pokazBezKolejki(){
+ wybranaKolejka="unassigned";
+ filtrMeczow="all";
+ rysujMecze();
+}
+
 function ustawFiltrMeczow(filtr){
- if(!["upcoming","pending","finished"].includes(filtr))return;
+ if(!["all","upcoming","pending","finished"].includes(filtr))return;
  filtrMeczow=filtr;
  rysujMecze();
 }
@@ -462,10 +517,19 @@ function rysujMecze(){
 
 
  const now=Date.now();
- const groups={upcoming:[],pending:[],finished:[]};
- for(const m of meczeCache)groups[grupaMeczu(m,now)].push(m);
- const labels={upcoming:"Nadchodzące",pending:"W trakcie",finished:"Zakończone"};
- const buttons={upcoming:"filterUpcoming",pending:"filterPending",finished:"filterFinished"};
+ const aktualna=aktualnaKolejka(now);
+ const kolejka=wybranaKolejka??aktualna;
+ const bezKolejki=kolejka==="unassigned";
+ const meczeKolejki=meczeCache.filter(m=>bezKolejki?numerKolejki(m)===null:numerKolejki(m)===kolejka);
+ el("roundTitle").textContent=bezKolejki?"Bez kolejki":kolejka+". kolejka";
+ el("roundInfo").textContent=(kolejka===aktualna?"Aktualna kolejka • ":"")+meczeKolejki.length+" meczów";
+ el("roundPrev").disabled=!bezKolejki&&kolejka<=1;
+ el("roundNext").disabled=!bezKolejki&&kolejka>=MAX_KOLEJEK;
+ el("roundUnassigned").classList.toggle("hidden",!meczeCache.some(m=>numerKolejki(m)===null));
+ const groups={all:meczeKolejki,upcoming:[],pending:[],finished:[]};
+ for(const m of meczeKolejki)groups[grupaMeczu(m,now)].push(m);
+ const labels={all:"Wszystkie",upcoming:"Nadchodzące",pending:"W trakcie",finished:"Zakończone"};
+ const buttons={all:"filterAll",upcoming:"filterUpcoming",pending:"filterPending",finished:"filterFinished"};
  for(const key of Object.keys(groups)){
   const btn=el(buttons[key]);
   btn.textContent=labels[key]+" ("+groups[key].length+")";
@@ -475,9 +539,9 @@ function rysujMecze(){
  el("matchNote").textContent=filtrMeczow==="pending"?
   "Rozpoczęte lub oczekujące na potwierdzenie wyniku. To nie jest transmisja na żywo.":"";
  const lista=groups[filtrMeczow].sort((a,b)=>
-  (new Date(a.starts_at)-new Date(b.starts_at))*(filtrMeczow==="upcoming"?1:-1));
+  (new Date(a.starts_at)-new Date(b.starts_at))*(filtrMeczow==="finished"?-1:1));
  if(!lista.length){
-  host.innerHTML='<div class="card">Brak meczów w tej kategorii.</div>';
+  host.innerHTML=meczeKolejki.length?'<div class="card">Brak meczów w tej kategorii.</div>':'<div class="card">Terminarz jeszcze niedostępny.</div>';
   return;
  }
  let poprzedniDzien="";
@@ -607,7 +671,7 @@ async function adminSynchronizujMecze(){
    throw new Error(detail);
   }
   if(!data?.success)throw new Error(data?.error||"Nieznana odpowiedź API");
-  info.textContent="✅ Pobrane mecze: "+data.matches+" • Pominięte: "+data.skipped;
+  info.textContent="✅ Pobrane mecze: "+data.matches+" • Pominięte: "+data.skipped+(Array.isArray(data.rounds)?" • Kolejki: "+data.rounds.join(", "):"");
   await pobierzMecze();
   await pobierzTypy();
  }catch(error){info.textContent="Błąd synchronizacji: "+error.message;}
@@ -620,6 +684,11 @@ async function adminDodajMecz(){
  const home=el("admDom").value.trim();
  const away=el("admGosc").value.trim();
  const date=el("admData").value;
+ const round=Number(el("admRound").value);
+ if(!Number.isInteger(round)||round<1||round>MAX_KOLEJEK){
+  komunikat("Wpisz numer kolejki od 1 do 34.");
+  return;
+ }
 
  if(!home||!away||!date){
   komunikat("Wypełnij wszystkie pola.");
@@ -635,6 +704,7 @@ async function adminDodajMecz(){
   home_team:home,
   away_team:away,
   starts_at:new Date(date).toISOString(),
+  round_number:round,
   status:"scheduled"
  });
 
@@ -646,6 +716,9 @@ async function adminDodajMecz(){
  el("admDom").value="";
  el("admGosc").value="";
  el("admData").value="";
+ el("admRound").value="";
+ wybranaKolejka=round;
+ filtrMeczow="all";
 
  komunikat("✅ Mecz dodany!");
  await pobierzMecze();
