@@ -78,11 +78,8 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 #supportDialog::backdrop{background:rgba(0,0,0,.75)}
 #supportDialog h2{margin:0;font-size:23px}
 .supportHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.supportAmounts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
-.supportAmounts button{background:#333;color:white;border:0;border-radius:8px;padding:12px 4px;cursor:pointer}
-.supportAmounts button.active{background:#22ff88;color:#111;font-weight:bold}
-.supportMethods label{display:block;background:#292929;border-radius:8px;padding:12px;margin:8px 0;cursor:pointer}
-.supportMethods input{accent-color:#22ff88}
+#supportDialog .supportImage{display:block;width:100%;height:auto;border-radius:12px;margin:16px 0}
+#supportDialog .supportNotice{text-align:center;font-size:18px;font-weight:bold;line-height:1.5;color:#22ff88}
 </style>
 </head>
 <body>
@@ -188,28 +185,9 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 </main>
 <dialog id="supportDialog" aria-labelledby="supportTitle">
  <div class="supportHead"><h2 id="supportTitle">Wesprzyj ScoreZone+</h2><button class="btnDark" id="supportClose" type="button" aria-label="Zamknij">×</button></div>
- <p class="small">Dobrowolne wsparcie rozwoju i utrzymania serwisu.</p>
- <p class="small">Tryb demonstracyjny — płatności nie są jeszcze dostępne.</p>
- <form id="supportForm">
-  <label for="supportAmount">Wybierz kwotę</label>
-  <div class="supportAmounts">
-   <button type="button" data-amount="5">5 zł</button>
-   <button type="button" data-amount="10" class="active">10 zł</button>
-   <button type="button" data-amount="20">20 zł</button>
-   <button type="button" data-amount="50">50 zł</button>
-  </div>
-  <label for="supportAmount">Własna kwota (zł)</label>
-  <input class="inputTxt" id="supportAmount" type="number" min="1" step="0.01" value="10" required>
-  <fieldset class="supportMethods" style="border:0;padding:0;margin:0 0 12px">
-   <legend>Metoda płatności</legend>
-   <label><input type="radio" name="supportMethod" value="blik" checked> BLIK</label>
-   <label><input type="radio" name="supportMethod" value="card"> Karta płatnicza</label>
-   <label><input type="radio" name="supportMethod" value="bank"> Przelew online</label>
-  </fieldset>
-  <button class="btnGreen" id="supportSubmit" type="submit">Podgląd wsparcia – 10 zł</button>
-  <p class="message" id="supportMessage" role="status"></p>
- </form>
- <p class="small">Wsparcie nie wpływa na punkty ani rankingi.</p>
+ <img class="supportImage" src="wesprzyj.png" alt="Dwa chomiki budowlańcy w kaskach ScoreZone+">
+ <p class="supportNotice">Funkcja jest w trakcie budowania. Wróć ponownie później!</p>
+ <form method="dialog"><button class="btnGreen" type="submit">Zamknij</button></form>
 </dialog>
 
 <script>
@@ -220,27 +198,8 @@ const SUPABASE_URL = "https://rzwrkaxkaejniywxjxyq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_u_OyFkifaEC6zLeZpRnogw_Eu12g9TD";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const supportDialog = document.getElementById("supportDialog");
-const supportAmount = document.getElementById("supportAmount");
-const supportMessage = document.getElementById("supportMessage");
-const supportButtons = supportDialog.querySelectorAll("[data-amount]");
-function updateSupport(){
- const amount=Number(supportAmount.value);
- supportButtons.forEach(btn=>{
-  const active=Number(btn.dataset.amount)===amount;
-  btn.classList.toggle("active",active);
-  btn.setAttribute("aria-pressed",String(active));
- });
- document.getElementById("supportSubmit").textContent="Podgląd wsparcia – "+(supportAmount.validity.valid?amount.toLocaleString("pl-PL",{maximumFractionDigits:2}):"—")+" zł";
- supportMessage.textContent="";
-}
-supportButtons.forEach(btn=>btn.addEventListener("click",()=>{supportAmount.value=btn.dataset.amount;updateSupport();}));
-supportAmount.addEventListener("input",updateSupport);
-document.getElementById("donateBtn").addEventListener("click",()=>{updateSupport();supportDialog.showModal();});
+document.getElementById("donateBtn").addEventListener("click",()=>supportDialog.showModal());
 document.getElementById("supportClose").addEventListener("click",()=>supportDialog.close());
-document.getElementById("supportForm").addEventListener("submit",event=>{
- event.preventDefault();
- supportMessage.textContent="To tylko podgląd. Nie pobrano żadnych pieniędzy.";
-});
 
 let session = null;
 let user = null;
