@@ -62,8 +62,8 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
  .tabs button{min-width:42%}
  .row{flex-wrap:wrap}
 }
-.matchFilters{display:flex;gap:6px;margin:12px 0}
-.matchFilters button{flex:1;min-width:0;background:#292929;color:white;border:0;border-radius:10px;padding:12px 4px;font-weight:bold;cursor:pointer}
+.matchFilters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.matchFilters button{flex:1;min-width:90px;background:#292929;color:white;border:0;border-radius:10px;padding:12px 4px;font-weight:bold;cursor:pointer}
 .matchFilters button.active{background:#22ff88;color:#111}
 .matchDay{color:#ddd;font-size:15px;margin:20px 0 10px;text-transform:capitalize}
 .matchNote{color:#aaa;font-size:12px;margin:8px 0 14px}
@@ -137,6 +137,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
       <button id="filterUpcoming" aria-pressed="false" onclick="ustawFiltrMeczow('upcoming')">Nadchodzące</button>
       <button id="filterPending" aria-pressed="false" onclick="ustawFiltrMeczow('pending')">W trakcie</button>
       <button id="filterFinished" aria-pressed="false" onclick="ustawFiltrMeczow('finished')">Zakończone</button>
+      <button id="filterChanged" aria-pressed="false" onclick="ustawFiltrMeczow('changed')">Zmiany</button>
     </nav>
     <div id="matchNote" class="matchNote"></div>
     <div id="listaMeczow" class="small">Ładowanie meczów...</div>
@@ -468,6 +469,7 @@ async function pobierzTypy(){
 
 function grupaMeczu(m, now=Date.now()){
  if(m.status==="finished")return "finished";
+ if(["postponed","cancelled"].includes(m.status))return "changed";
  if(m.status==="scheduled" && new Date(m.starts_at).getTime()>now)return "upcoming";
  return "pending";
 }
@@ -479,7 +481,7 @@ function numerKolejki(m){
 
 function aktualnaKolejka(now=Date.now()){
  const mecze=meczeCache.filter(m=>numerKolejki(m)!==null);
- const aktywne=mecze.filter(m=>m.status!=="finished" && new Date(m.starts_at).getTime()<=now && new Date(m.starts_at).getTime()>now-48*3600000);
+ const aktywne=mecze.filter(m=>["scheduled","live"].includes(m.status) && new Date(m.starts_at).getTime()<=now && new Date(m.starts_at).getTime()>now-48*3600000);
  const przyszle=mecze.filter(m=>m.status==="scheduled" && new Date(m.starts_at).getTime()>now);
  const wgDaty=(a,b)=>new Date(a.starts_at)-new Date(b.starts_at);
  if(aktywne.length)return numerKolejki(aktywne.sort(wgDaty)[0]);
@@ -502,7 +504,7 @@ function wrocDoAktualnej(){
 }
 
 function ustawFiltrMeczow(filtr){
- if(!["all","upcoming","pending","finished"].includes(filtr))return;
+ if(!["all","upcoming","pending","finished","changed"].includes(filtr))return;
  filtrMeczow=filtr;
  rysujMecze();
 }
@@ -525,10 +527,10 @@ function rysujMecze(){
  el("roundInfo").textContent=(kolejka===aktualna?"Aktualna kolejka • ":"")+meczeKolejki.length+" meczów";
  el("roundPrev").disabled=kolejka<=1;
  el("roundNext").disabled=kolejka>=MAX_KOLEJEK;
- const groups={all:meczeKolejki,upcoming:[],pending:[],finished:[]};
+ const groups={all:meczeKolejki,upcoming:[],pending:[],finished:[],changed:[]};
  for(const m of meczeKolejki)groups[grupaMeczu(m,now)].push(m);
- const labels={all:"Wszystkie",upcoming:"Nadchodzące",pending:"W trakcie",finished:"Zakończone"};
- const buttons={all:"filterAll",upcoming:"filterUpcoming",pending:"filterPending",finished:"filterFinished"};
+ const labels={all:"Wszystkie",upcoming:"Nadchodzące",pending:"W trakcie",finished:"Zakończone",changed:"Przełożone / odwołane"};
+ const buttons={all:"filterAll",upcoming:"filterUpcoming",pending:"filterPending",finished:"filterFinished",changed:"filterChanged"};
  for(const key of Object.keys(groups)){
   const btn=el(buttons[key]);
   btn.textContent=labels[key]+" ("+groups[key].length+")";
@@ -565,7 +567,7 @@ function rysujMecze(){
     </div>
     <div class="edytujInfo">${typ?"Możesz zmienić typ do rozpoczęcia meczu":"Wybierz typ 1X2"}</div>`;
   }else if(!koniec){
-   typowanie='<div class="zamkniete">Obstawianie zamknięte</div>';
+   typowanie='<div class="zamkniete">'+(m.status==="postponed"?"Mecz przełożony – termin do potwierdzenia":m.status==="cancelled"?"Mecz odwołany":m.status==="live"?"Mecz w trakcie":"Typowanie zamknięte")+'</div>';
   }
 
   let wynikHTML="";
@@ -602,7 +604,7 @@ function rysujMecze(){
 
   return `
     ${naglowek}<article class="card">
-    <div class="liga">EKSTRAKLASA • ${dataPL(m.starts_at)} ${koniec?"• KONIEC":""}</div>
+    <div class="liga">EKSTRAKLASA • ${m.status==="postponed"?"Termin do potwierdzenia":m.status==="cancelled"?"Odwołany":dataPL(m.starts_at)} ${koniec?"• KONIEC":""}</div>
     <div class="mecz">
      <b>${escapeHTML(m.home_team)}</b>
      <span class="vs">VS</span>
@@ -846,7 +848,7 @@ async function pokazMoje(){
 
   return `
    <div class="card">
-    <div class="liga">${dataPL(m.starts_at)}</div>
+    <div class="liga">${m.status==="postponed"?"Mecz przełożony":m.status==="cancelled"?"Mecz odwołany":dataPL(m.starts_at)}</div>
     <div class="mecz">
      <b>${escapeHTML(m.home_team)}</b><span class="vs">VS</span><b>${escapeHTML(m.away_team)}</b>
     </div>
