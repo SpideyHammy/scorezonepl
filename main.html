@@ -673,6 +673,13 @@ async function adminSynchronizujMecze(){
   }
   if(!data?.success)throw new Error(data?.error||"Nieznana odpowiedź API");
   info.textContent="Pobrane mecze: "+data.matches+" • Pominięte: "+data.skipped+(Array.isArray(data.rounds)?" • Kolejki: "+data.rounds.join(", "):"");
+  if(data.diagnostics){
+   const d=data.diagnostics;
+   info.style.whiteSpace="pre-wrap";
+   info.textContent+="\nStatusy API: "+Object.entries(d.statuses||{}).map(([k,v])=>k+": "+v).join(", ");
+   info.textContent+="\nMecze bez kolejki w API: "+d.withoutRound;
+   info.textContent+="\nNiekompletne kolejki w API:\n"+(d.incompleteRounds||[]).map(r=>r.round+". kolejka: "+r.count+"/9; brak: "+r.missing.join(", ")).join("\n");
+  }
   await pobierzMecze();
   await pobierzTypy();
  }catch(error){info.textContent="Błąd synchronizacji: "+error.message;}
