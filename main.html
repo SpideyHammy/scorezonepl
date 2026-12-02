@@ -53,7 +53,6 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 .edytuj button.plus{background:#22ff88;color:#000;font-weight:bold}
 .edytuj input{width:55px;padding:7px;border-radius:8px;border:0;background:#2a2a2a;color:#fff;text-align:center}
 .offlineInfo{font-size:12px;color:#ffcc00;text-align:center;margin:8px 0;display:none}
-.autoInfo{font-size:12px;color:#22ff88;text-align:center;margin:8px 0}
 .leagueActions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .leagueActions button{flex:1}
 @media(max-width:520px){
@@ -90,7 +89,6 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
     Witaj, <b id="nick" style="color:#fff">Ładowanie...</b> | Ekstraklasa
   </p>
 
-  <div class="autoInfo" id="autoInfo">Auto-punkty: trafiony typ 1X2 = 1 pkt</div>
   <div class="offlineInfo" id="offlineInfo">Jesteś offline. Twoje nowe typy zostaną zapisane do synchronizacji.</div>
   <div class="message" id="message"></div>
 
@@ -361,16 +359,13 @@ function aktualizujStatusOffline(){
 
 window.addEventListener("online",async()=>{
  aktualizujStatusOffline();
- el("autoInfo").textContent="Internet wrócił. Synchronizuję dane...";
  await synchronizujOffline();
  await pobierzMecze();
  await pobierzTypy();
- el("autoInfo").textContent="Auto-punkty: trafiony typ 1X2 = 1 pkt";
 });
 
 window.addEventListener("offline",()=>{
  aktualizujStatusOffline();
- el("autoInfo").textContent="Tryb offline";
 });
 
 aktualizujStatusOffline();
