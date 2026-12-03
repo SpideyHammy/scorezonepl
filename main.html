@@ -95,6 +95,11 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 .avatarSZ{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;color:white;font-weight:bold;flex-shrink:0}
 #playerDialog{width:min(480px,94vw);max-height:85vh;overflow:auto;background:#1e1e1e;color:white;border:1px solid #444;border-radius:14px;padding:18px}
 #playerDialog::backdrop{background:#000b}
+.topBtns{flex-direction:row;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.top #profileOpen{padding:0;background:transparent;border:2px solid #22ff88;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;flex-shrink:0}
+.avatarSZ{position:relative;overflow:hidden}.avatarSZ img[hidden]{display:none}.avatarSZ img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#ownDialog{width:min(520px,94vw);max-height:88vh;overflow:auto;background:#1e1e1e;color:white;border:1px solid #444;border-radius:14px;padding:16px}#ownDialog::backdrop{background:#000b}
+#adminDialog{width:min(650px,94vw);max-height:90vh;overflow:auto;background:#1e1e1e;color:white;border:1px solid #444;border-radius:14px;padding:18px}#adminDialog::backdrop{background:#000b}#adminDialog details{margin:12px 0;padding:12px;background:#292929;border-radius:10px}#adminDialog summary{cursor:pointer;font-weight:bold;color:#22ff88;margin-bottom:10px}#adminDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}#adminDialog textarea{min-height:75px}
 </style>
 </head>
 <body>
@@ -103,7 +108,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
   <h1>Score<span>Zone+</span></h1>
   <div class="topBtns">
     <button type="button" class="btnDonate" id="donateBtn">Wesprzyj</button>
-    <button onclick="wyloguj()">Wyloguj</button>
+    <button onclick="wyloguj()">Wyloguj</button><button id="profileOpen" aria-label="Mój profil" type="button" onclick="otworzMojProfil()">SZ</button>
   </div>
 </header>
 
@@ -115,12 +120,14 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
   <div class="offlineInfo" id="offlineInfo">Jesteś offline. Twoje nowe typy zostaną zapisane do synchronizacji.</div>
   <div class="message" id="message"></div>
 
-  <nav class="tabs">
+  <div id="announcementBox" class="card hidden"><h3 id="announcementTitle"></h3><div id="announcementText" style="white-space:pre-wrap"></div></div>
+<div id="maintenanceBox" class="card hidden"><h3>Przerwa techniczna</h3><p id="maintenanceText"></p></div>
+<div id="adminControl" class="card hidden"><button class="btnGreen" onclick="otworzAdmin()">Panel administratora</button></div>
+<div id="gameContent">
+<nav class="tabs">
     <button id="tMecze" class="active" onclick="pokazTab('mecze')">Mecze</button>
     <button id="tRanking" onclick="pokazTab('ranking')">Tabela Główna</button>
     <button id="tMoje" onclick="pokazTab('moje')">Moje typy</button>
-    <button id="tProfil" onclick="pokazTab('profil')">Mój profil</button>
-    <button id="tStatystyki" onclick="pokazTab('statystyki')">Statystyki</button>
     <button id="tTabele" onclick="pokazTab('tabele')">Własne ligi</button>
   </nav>
 
@@ -178,10 +185,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
     <div id="mojeLista"></div>
   </section>
 
-  <section id="tabStatystyki" class="hidden">
-    <div class="card"><h3>Moje statystyki</h3><div id="statsList" aria-live="polite"></div></div>
-    <div class="card"><h3>Moje osiągnięcia</h3><div id="achievementList"></div></div>
-  </section>
+
   <section id="tabTabele" class="hidden">
     <div class="card">
       <h3>Stwórz własną ligę</h3>
@@ -210,8 +214,20 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
       <div id="akcjeTabeli" class="leagueActions"></div>
     </div>
   </section>
-<section id="tabProfil" class="hidden"><div class="card"><h3>Mój profil</h3><div id="ownProfile"></div><form id="profileForm" class="hidden"><label for="profileNick">Nick (zmiana raz na 7 dni)</label><input id="profileNick" class="inputTxt" required maxlength="24" minlength="3"><label for="profileAvatar">Avatar</label><select id="profileAvatar" class="inputTxt"></select><div id="avatarPreview"></div><label for="profileTeam">Ulubiony klub</label><select id="profileTeam" class="inputTxt"></select><button class="btnGreen" type="submit">Zapisz profil</button></form><p id="profileMsg" role="status" class="small"></p></div></section>
-</main>
+
+</div></main>
+<dialog id="adminDialog"><form method="dialog"><button class="btnDark">Zamknij</button></form>
+<h2>Panel administratora</h2><p id="adminStatus" role="status"></p>
+<details open><summary>Ogłoszenia i przerwa techniczna</summary>
+<label><input type="checkbox" id="annEnabled"> Włącz ogłoszenie</label><input id="annTitle" class="inputTxt" maxlength="150" placeholder="Tytuł"><textarea id="annText" class="inputTxt" maxlength="2000" placeholder="Treść"></textarea>
+<label><input type="checkbox" id="maintEnabled"> Przerwa techniczna</label><textarea id="maintText" class="inputTxt" maxlength="1000"></textarea><button id="saveSettings" class="btnGreen" onclick="zapiszUstawienia()">Zapisz ustawienia</button></details>
+<details><summary>Użytkownicy</summary><button class="btnDark" onclick="pobierzAdminUsers()">Odśwież</button><p id="userCount"></p><input id="userSearch" class="inputTxt" placeholder="Szukaj nicku lub e-maila" oninput="rysujAdminUsers()"><div id="adminUsers"></div></details>
+<details><summary>Historia administratorów</summary><button class="btnDark" onclick="pobierzLogi(false)">Odśwież</button><div id="adminLogs"></div></details>
+<details><summary>Historia synchronizacji</summary><button class="btnDark" onclick="pobierzLogi(true)">Odśwież</button><div id="syncLogs"></div></details>
+</dialog><dialog id="ownDialog"><form method="dialog"><button class="btnDark">Zamknij profil</button></form><section id="tabProfil" ><div class="card"><h3>Mój profil</h3><div id="ownProfile"></div><form id="profileForm" class="hidden"><label for="profileNick">Nick (zmiana raz na 7 dni)</label><input id="profileNick" class="inputTxt" required maxlength="24" minlength="3"><label for="profileAvatar">Avatar</label><select id="profileAvatar" class="inputTxt"></select><div id="avatarPreview"></div><label for="profileTeam">Ulubiony klub</label><select id="profileTeam" class="inputTxt"></select><button class="btnGreen" type="submit">Zapisz profil</button></form><div class="card"><label for="avatarFile">Wgraj własny avatar (JPG, PNG, WebP)</label><p class="small">Widoczny dla zalogowanych graczy. Nie używaj zdjęć zawierających prywatne dane.</p><input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" class="inputTxt"><button id="uploadAvatar" class="btnGreen" type="button">Wgraj zdjęcie</button><button id="deleteAvatar" class="btnDark" type="button">Usuń zdjęcie</button><p id="avatarMsg" role="status" class="small"></p></div><p id="profileMsg" role="status" class="small"></p></div></section>  <section id="tabStatystyki" >
+    <div class="card"><h3>Moje statystyki</h3><div id="statsList" aria-live="polite"></div></div>
+
+  </section></dialog>
 <dialog id="playerDialog"><form method="dialog"><button class="btnDark">Zamknij</button></form><div id="playerDetails"></div></dialog>
 <dialog id="supportDialog" aria-labelledby="supportTitle">
  <div class="supportHead"><h2 id="supportTitle">Wesprzyj ScoreZone+</h2><button class="btnDark" id="supportClose" type="button" aria-label="Zamknij">×</button></div>
@@ -283,7 +299,7 @@ function punktyZaTyp(typ,wynik){
 }
 
 function moznaObstawiac(mecz){
- return mecz.status==="scheduled" && mecz.date_confirmed===true && new Date(mecz.starts_at)>new Date();
+ return (!siteSettings?.maintenance_mode||czyAdmin) && mecz.status==="scheduled" && mecz.date_confirmed===true && new Date(mecz.starts_at)>new Date();
 }
 
 function nazwaTypu(typ,mecz){
@@ -333,6 +349,7 @@ async function start(){
   }
 
   profileCache=[profil];
+  odswiezAvatarNaglowka();
   el("nick").textContent=profil.nickname||"Gracz";
 
   const {data:admin,error:adminError}=await sb
@@ -345,6 +362,10 @@ async function start(){
 
   czyAdmin=!!admin;
   el("adminMecze").classList.toggle("hidden",!czyAdmin);
+  el("adminControl").classList.toggle("hidden",!czyAdmin);
+  await pobierzUstawienia();
+  await pobierzKarty();
+  await odswiezAvatarNaglowka();
 
   await pobierzMecze();
   await pobierzTypy();
@@ -359,10 +380,11 @@ async function start(){
   if(intervalRefresh)clearInterval(intervalRefresh);
   intervalRefresh=setInterval(async()=>{
    if(navigator.onLine){
+    await pobierzUstawienia();
     await pobierzMecze();
     await pobierzTypy();
     if(!el("tabMoje").classList.contains("hidden"))pokazMoje();
-     if(!el("tabStatystyki").classList.contains("hidden"))pokazStatystyki();
+     if(el("ownDialog").open)pokazStatystyki();
      if(!el("tabRanking").classList.contains("hidden")){pokazRanking();pokazRankingKolejki();}
    }else{
     rysujMecze();
@@ -376,7 +398,7 @@ async function start(){
 
 
 function pokazTab(tab){
- const tabs=["mecze","ranking","moje","tabele","statystyki","profil"];
+ const tabs=["mecze","ranking","moje","tabele"];
  tabs.forEach(t=>{
   const id="tab"+t[0].toUpperCase()+t.slice(1);
   el(id).classList.toggle("hidden",t!==tab);
@@ -384,8 +406,8 @@ function pokazTab(tab){
  });
 
  if(tab==="ranking"){pokazRanking();pokazRankingKolejki();}
- if(tab==="profil")pokazProfil();
- if(tab==="statystyki")pokazStatystyki();
+
+
  if(tab==="moje")pokazMoje();
  if(tab==="tabele")pokazTabele();
 }
@@ -431,6 +453,7 @@ function dodajDoKolejki(matchId,typ){
 
 async function synchronizujOffline(){
  if(!navigator.onLine||!user)return;
+ if(!await pobierzUstawienia() || (siteSettings?.maintenance_mode&&!czyAdmin))return;
 
  const queue=pobierzKolejke();
  if(!queue.length)return;
@@ -640,6 +663,7 @@ function rysujMecze(){
      </div>
      ${!["finished","live","cancelled"].includes(m.status)?`<button class="btnDark" onclick="edytujTermin('${escapeHTML(id)}')">Zmień termin</button> <button class="btnDark" onclick="przelozMecz('${escapeHTML(id)}')">Oznacz jako przełożony</button>`:""}
      <button class="btnGreen" onclick="zapiszWynik('${escapeHTML(id)}')">Zapisz wynik</button>
+     ${koniec?`<button class="btnDark" onclick="cofnijMecz('${escapeHTML(id)}')">Cofnij zakończenie</button>`:""}
      <button class="btnRed" onclick="usunMecz('${escapeHTML(id)}')">Usuń mecz</button>
     </div>`;
   }
@@ -826,6 +850,9 @@ async function zapiszWynik(id){
   return;
  }
 
+ const m=meczeCache.find(x=>String(x.id)===String(id));
+ if(!m||Date.parse(m.starts_at)>Date.now()){komunikat("Nie można zakończyć przyszłego meczu.");return;}
+ if(!confirm("Zapisać wynik "+m.home_team+" "+h+":"+a+" "+m.away_team+"?"))return;
  const {error}=await sb.from("scorezone_matches").update({
   home_score:h,
   away_score:a,
@@ -907,6 +934,7 @@ async function zmienPunkty(id){
  const {error:err}=await sb.from("scorezone_bonus_points").upsert({user_id:id,points},{onConflict:"user_id"});
  if(err){komunikat(err.message);return;}
  await pokazRanking();
+ if(el("adminDialog").open)await pobierzAdminUsers();
 }
 async function pokazMoje(){
  const host=el("mojeLista");
@@ -1035,9 +1063,9 @@ async function wyjdzZTabeli(id){
 
 let statsRequest=0, roundRequest=0;
 async function pokazStatystyki(){
- const request=++statsRequest, host=el("statsList"), badges=el("achievementList");
+ const request=++statsRequest, host=el("statsList");
  host.textContent="Ładowanie...";
- badges.textContent="";
+
  const {data,error}=await sb.rpc("scorezone_my_stats");
  if(request!==statsRequest)return;
  if(error){host.textContent="Błąd statystyk: "+error.message;return;}
@@ -1046,8 +1074,6 @@ async function pokazStatystyki(){
  const total=Number(d.total_predictions), settled=Number(d.settled_predictions), correct=Number(d.correct_predictions);
  const tiles=[[total,"Oddane typy"],[correct,"Trafione typy"],[Number(d.incorrect_predictions),"Nietrafione typy"],[settled?Number(d.accuracy).toLocaleString("pl-PL")+"%":"—","Skuteczność"],[total-settled,"Nierozliczone typy"],[Number(d.best_round_points),"Najlepsza kolejka (pkt)"]];
  host.innerHTML='<div class="statsGrid">'+tiles.map(([v,label])=>`<div class="statTile"><strong>${escapeHTML(v)}</strong><span class="small">${label}</span></div>`).join("")+'</div><p class="small">Statystyki zapisane w bazie, bez punktów dodatkowych i typów oczekujących na synchronizację.</p>';
- const levels=[[1,"Pierwsze trafienie"],[10,"Początkujący ekspert"],[50,"Piłkarski znawca"],[100,"Mistrz typowania"],[200,"Legenda ScoreZone+"]];
- badges.innerHTML=levels.map(([n,name])=>`<div class="tabelaBox"><b>${name}</b><div class="small">${correct>=n?"Zdobyte":Math.min(correct,n)+" / "+n} • ${n} trafień</div><div class="progressTrack"><div class="progressFill" style="width:${Math.min(100,correct/n*100)}%"></div></div></div>`).join("");
 }
 async function pokazRankingKolejki(){
  const select=el("rankingRound"), host=el("roundRankingList");
@@ -1088,15 +1114,86 @@ async function pokazSpolecznosc(id){
 const avatarColors=["#2563eb","#15803d","#b91c1c","#7e22ce","#a16207","#0e7490","#be185d","#475569","#c2410c","#4338ca","#047857","#854d0e"];
 const avatarSymbols=["SZ","GK","CB","ST","10","11","7","9","FC","PL","★","+ "];
 let playerCards=new Map(), profileRequest=0;
-function avatarSZ(id){const i=Math.max(0,Math.min(11,(Number(id)||1)-1));return `<span class="avatarSZ" style="background:${avatarColors[i]}">${avatarSymbols[i]}</span>`;}
+function avatarSZ(id,uid){const i=Math.max(0,Math.min(11,(Number(id)||1)-1));return `<span class="avatarSZ" style="background:${avatarColors[i]}">${avatarSymbols[i]}${uid?`<img alt="" hidden data-avatar-user="${escapeHTML(uid)}">`:""}</span>`;}
 async function pobierzKarty(){const {data,error}=await sb.rpc("scorezone_player_cards");if(!error)playerCards=new Map((data||[]).map(p=>[p.user_id,p]));}
-function playerLink(id,nick){const p=playerCards.get(id);return `<button type="button" class="playerLink" data-player="${escapeHTML(id)}">${avatarSZ(p?.avatar_id)}<span>${escapeHTML(nick)}${p?.favorite_team?`<span class="small" style="display:block">${escapeHTML(p.favorite_team)}</span>`:""}</span></button>`;}
+function playerLink(id,nick){const p=playerCards.get(id);return `<button type="button" class="playerLink" data-player="${escapeHTML(id)}">${avatarSZ(p?.avatar_id,id)}<span>${escapeHTML(nick)}${p?.favorite_team?`<span class="small" style="display:block">${escapeHTML(p.favorite_team)}</span>`:""}</span></button>`;}
 document.addEventListener("click",e=>{const b=e.target.closest("button[data-player]");if(b)otworzGracza(b.dataset.player);});
-function profileDetails(p){const hits=Number(p.correct_predictions)||0;const tiles=[[p.points,"Punkty"],[p.ranking_position??"—","Ranking główny"],[p.total_predictions,"Rozliczone typy"],[hits,"Trafienia"],[p.incorrect_predictions,"Nietrafione"],[Number(p.total_predictions)?Number(p.accuracy).toLocaleString("pl-PL")+"%":"—","Skuteczność"],[p.best_round_points,"Najlepsza kolejka (pkt)"]];return `<h3>${avatarSZ(p.avatar_id)} ${escapeHTML(p.nickname)}</h3><p class="small">${escapeHTML(p.favorite_team||"Brak ulubionego klubu")}</p><div class="statsGrid">${tiles.map(([v,l])=>`<div class="statTile"><strong>${escapeHTML(v)}</strong><span class="small">${l}</span></div>`).join("")}</div><h3 style="margin-top:15px">Osiągnięcia</h3>${[[1,"Pierwsze trafienie"],[10,"Początkujący ekspert"],[50,"Piłkarski znawca"],[100,"Mistrz typowania"],[200,"Legenda ScoreZone+"]].map(([n,l])=>`<div class="tabelaBox">${l} • ${hits>=n?"Zdobyte":hits+" / "+n}</div>`).join("")}`;}
+function profileDetails(p){const hits=Number(p.correct_predictions)||0;const tiles=[[p.points,"Punkty"],[p.ranking_position??"—","Ranking główny"],[p.total_predictions,"Rozliczone typy"],[hits,"Trafienia"],[p.incorrect_predictions,"Nietrafione"],[Number(p.total_predictions)?Number(p.accuracy).toLocaleString("pl-PL")+"%":"—","Skuteczność"],[p.best_round_points,"Najlepsza kolejka (pkt)"]];return `<h3>${avatarSZ(p.avatar_id,p.user_id)} ${escapeHTML(p.nickname)}</h3><p class="small">${escapeHTML(p.favorite_team||"Brak ulubionego klubu")}</p><div class="statsGrid">${tiles.map(([v,l])=>`<div class="statTile"><strong>${escapeHTML(v)}</strong><span class="small">${l}</span></div>`).join("")}</div>`;}
 async function otworzGracza(id){const req=++profileRequest,d=el("playerDialog"),h=el("playerDetails");h.textContent="Ładowanie...";if(!d.open)d.showModal();const {data,error}=await sb.rpc("scorezone_public_profile",{p_user_id:id});if(req!==profileRequest)return;h.innerHTML=error?escapeHTML(error.message):data?.[0]?profileDetails(data[0]):"Brak profilu.";}
 async function pokazProfil(){if(!user)return;const h=el("ownProfile"),f=el("profileForm");f.classList.add("hidden");h.textContent="Ładowanie...";const {data,error}=await sb.rpc("scorezone_public_profile",{p_user_id:user.id});if(error||!data?.[0]){h.textContent=error?.message||"Brak profilu.";return;}const p=data[0];h.innerHTML=profileDetails(p);el("profileNick").value=p.nickname;el("profileAvatar").replaceChildren(...avatarSymbols.map((v,i)=>new Option("Avatar "+(i+1)+" – "+v,String(i+1))));el("profileAvatar").value=String(p.avatar_id||1);el("profileTeam").replaceChildren(new Option("Brak",""),...DRUZYNY.map(t=>new Option(t,t)));el("profileTeam").value=p.favorite_team||"";el("avatarPreview").innerHTML=avatarSZ(el("profileAvatar").value);f.classList.remove("hidden");}
 el("profileAvatar").addEventListener("change",()=>{el("avatarPreview").innerHTML=avatarSZ(el("profileAvatar").value);});
-el("profileForm").addEventListener("submit",async e=>{e.preventDefault();const btn=e.currentTarget.querySelector("button[type=submit]");if(btn.disabled)return;btn.disabled=true;const msg=el("profileMsg");msg.textContent="Zapisywanie...";try{const nick=el("profileNick").value.trim();const {error}=await sb.rpc("scorezone_update_profile",{p_nickname:nick,p_avatar_id:Number(el("profileAvatar").value),p_favorite_team:el("profileTeam").value||null});if(error)throw error;el("nick").textContent=nick;msg.textContent="Profil zapisany.";await pokazProfil();await pobierzKarty();}catch(e){msg.textContent=e.message;}finally{btn.disabled=false;}});
+el("profileForm").addEventListener("submit",async e=>{e.preventDefault();const btn=e.currentTarget.querySelector("button[type=submit]");if(btn.disabled)return;btn.disabled=true;const msg=el("profileMsg");msg.textContent="Zapisywanie...";try{const nick=el("profileNick").value.trim();const {error}=await sb.rpc("scorezone_update_profile",{p_nickname:nick,p_avatar_id:Number(el("profileAvatar").value),p_favorite_team:el("profileTeam").value||null});if(error)throw error;el("nick").textContent=nick;msg.textContent="Profil zapisany.";await pokazProfil();await pobierzKarty();await odswiezAvatarNaglowka();}catch(e){msg.textContent=e.message;}finally{btn.disabled=false;}});
+
+const avatarUrls=new Map();
+function avatarURL(uid){
+ if(!/^[0-9a-f-]{36}$/i.test(uid))return Promise.resolve(null);
+ if(!avatarUrls.has(uid))avatarUrls.set(uid,(async()=>{try{const {data,error}=await sb.storage.from("avatars").createSignedUrl(uid+"/avatar.webp",600);return error?null:data.signedUrl;}catch{return null;}})());
+ return avatarUrls.get(uid);
+}
+function zaladujAvatary(){document.querySelectorAll("img[data-avatar-user]:not([data-loaded])").forEach(async img=>{img.dataset.loaded="1";const url=await avatarURL(img.dataset.avatarUser);if(!url||!img.isConnected)return;img.onload=()=>{img.hidden=false;};img.onerror=()=>{img.hidden=true;};img.src=url;});}
+new MutationObserver(zaladujAvatary).observe(document.body,{childList:true,subtree:true});
+async function odswiezAvatarNaglowka(){if(!user)return;const data=playerCards.get(user.id);el("profileOpen").innerHTML=avatarSZ(data?.avatar_id,user.id);}
+async function otworzMojProfil(){if(!user)return;const d=el("ownDialog");if(!d.open)d.showModal();await Promise.all([pokazProfil(),pokazStatystyki()]);}
+async function przygotujAvatar(file){
+ if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20*1024*1024)throw new Error('Wybierz JPG, PNG lub WebP do 20 MB.');
+ const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas');c.width=c.height=256;const side=Math.min(img.naturalWidth,img.naturalHeight);c.getContext('2d').drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,256,256);const blob=await new Promise(r=>c.toBlob(r,'image/webp',0.85));if(!blob||blob.type!=='image/webp')throw new Error('Przeglądarka nie obsługuje zapisu WebP.');return blob;}finally{URL.revokeObjectURL(url);}
+}
+async function zmienZdjecie(remove){if(!user)return;const a=el('uploadAvatar'),b=el('deleteAvatar'),msg=el('avatarMsg');if(a.disabled)return;a.disabled=b.disabled=true;msg.textContent='Zapisywanie...';try{const bucket=sb.storage.from('avatars'),path=user.id+'/avatar.webp';const result=remove?await bucket.remove([path]):await bucket.upload(path,await przygotujAvatar(el('avatarFile').files[0]),{upsert:true,contentType:'image/webp',cacheControl:'0'});if(result.error)throw result.error;avatarUrls.delete(user.id);document.querySelectorAll('img[data-avatar-user]').forEach(img=>{if(img.dataset.avatarUser===user.id){img.hidden=true;img.removeAttribute('src');delete img.dataset.loaded;}});zaladujAvatary();el('avatarFile').value='';msg.textContent=remove?'Zdjęcie usunięte.':'Zdjęcie zapisane.';}catch(e){msg.textContent=e.message;}finally{a.disabled=b.disabled=false;}}
+el('uploadAvatar').onclick=()=>zmienZdjecie(false);el('deleteAvatar').onclick=()=>zmienZdjecie(true);
+setInterval(()=>avatarUrls.clear(),480000);
+let siteSettings=null, adminUsers=[];
+async function pobierzUstawienia(){
+ try{
+ const {data,error}=await sb.from("scorezone_settings").select("*").eq("id",1).single();
+ if(error)throw error;
+ siteSettings=data;
+ const paused=data.maintenance_mode&&!czyAdmin;
+ el("gameContent").classList.toggle("hidden",paused);
+ el("maintenanceBox").classList.toggle("hidden",!paused);
+ el("maintenanceText").textContent=data.maintenance_message;
+ el("announcementBox").classList.toggle("hidden",!data.announcement_enabled||paused);
+ el("announcementTitle").textContent=data.announcement_title;
+ el("announcementText").textContent=data.announcement_message;
+ el("profileOpen").disabled=paused;
+ if(paused){for(const id of ["ownDialog","playerDialog"])if(el(id).open)el(id).close();}
+ return true;
+ }catch(e){komunikat("Nie udało się pobrać ustawień: "+e.message);return false;}
+}
+async function otworzAdmin(){
+ if(!czyAdmin)return;
+ const d=el("adminDialog");if(!d.open)d.showModal();
+ const ok=await pobierzUstawienia();el("saveSettings").disabled=!ok;
+ if(ok){el("annEnabled").checked=siteSettings.announcement_enabled;el("annTitle").value=siteSettings.announcement_title;el("annText").value=siteSettings.announcement_message;el("maintEnabled").checked=siteSettings.maintenance_mode;el("maintText").value=siteSettings.maintenance_message;}
+ await Promise.all([pobierzAdminUsers(),pobierzLogi(false),pobierzLogi(true)]);
+}
+async function zapiszUstawienia(){
+ if(!czyAdmin)return;
+ const b=el("saveSettings");if(b.disabled)return;b.disabled=true;
+ try{const {error}=await sb.rpc("scorezone_admin_update_settings",{p_maintenance_mode:el("maintEnabled").checked,p_maintenance_message:el("maintText").value,p_announcement_enabled:el("annEnabled").checked,p_announcement_title:el("annTitle").value,p_announcement_message:el("annText").value});if(error)throw error;el("adminStatus").textContent="Ustawienia zapisane.";await pobierzUstawienia();await pobierzLogi(false);}catch(e){el("adminStatus").textContent=e.message;}finally{b.disabled=false;}
+}
+async function pobierzAdminUsers(){
+ if(!czyAdmin)return;
+ const {data,error}=await sb.rpc("scorezone_admin_users");if(error){el("adminUsers").textContent=error.message;return;}
+ adminUsers=data||[];el("userCount").textContent="Liczba kont w pobranej liście: "+adminUsers.length;rysujAdminUsers();
+}
+function rysujAdminUsers(){
+ if(!czyAdmin)return;
+ const q=el("userSearch").value.toLowerCase();const host=el("adminUsers");host.replaceChildren();
+ for(const u of adminUsers.filter(u=>[u.nickname,u.email].some(v=>String(v||"").toLowerCase().includes(q)))){
+ const row=document.createElement("div");row.className="tabelaBox";const name=document.createElement("b");name.textContent=u.nickname;const info=document.createElement("p");info.className="small";info.textContent=(u.email||"")+" • "+u.points+" pkt • "+(u.is_admin?"Administrator":"Gracz");const btn=document.createElement("button");btn.className="btnDark";btn.textContent="Edytuj punkty";btn.onclick=()=>zmienPunkty(u.user_id);row.append(name,info,btn);host.append(row);
+ }
+}
+async function pobierzLogi(sync){
+ if(!czyAdmin)return;
+ const host=el(sync?"syncLogs":"adminLogs");host.textContent="Ładowanie...";
+ const {data,error}=await sb.from(sync?"scorezone_sync_logs":"scorezone_admin_logs").select("*").order(sync?"started_at":"created_at",{ascending:false}).limit(50);
+ if(error){host.textContent=error.message;return;}
+ host.replaceChildren();for(const r of data||[]){const box=document.createElement("div");box.className="tabelaBox";const title=document.createElement("b");title.textContent=dataPL(sync?r.started_at:r.created_at)+" • "+(sync?r.status:r.action);const pre=document.createElement("pre");pre.textContent=JSON.stringify(sync?{tryb:r.sync_type,pobrane:r.matches_fetched,zaktualizowane:r.matches_updated,pominięte:r.matches_skipped,zakończenie:r.finished_at,błąd:r.error_message}: {administrator:r.admin_id,szczegóły:r.details},null,2);box.append(title,pre);host.append(box);}if(!data?.length)host.textContent="Brak wpisów.";
+}
+async function cofnijMecz(id){
+ if(!czyAdmin||!confirm("Cofnąć zakończenie meczu i usunąć wynik? Typy zostaną zachowane."))return;
+ const {error}=await sb.rpc("scorezone_admin_reopen_match",{p_match_id:id});if(error){komunikat(error.message);return;}komunikat("Cofnięto zakończenie meczu.");await pobierzMecze();await pobierzTypy();
+}
 
 start();
 </script>
