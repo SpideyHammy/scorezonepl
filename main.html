@@ -100,6 +100,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 .avatarSZ{position:relative;overflow:hidden}.avatarSZ img[hidden]{display:none}.avatarSZ img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #ownDialog{width:min(520px,94vw);max-height:88vh;overflow:auto;background:#1e1e1e;color:white;border:1px solid #444;border-radius:14px;padding:16px}#ownDialog::backdrop{background:#000b}
 #adminDialog{width:min(650px,94vw);max-height:90vh;overflow:auto;background:#1e1e1e;color:white;border:1px solid #444;border-radius:14px;padding:18px}#adminDialog::backdrop{background:#000b}#adminDialog details{margin:12px 0;padding:12px;background:#292929;border-radius:10px}#adminDialog summary{cursor:pointer;font-weight:bold;color:#22ff88;margin-bottom:10px}#adminDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}#adminDialog textarea{min-height:75px}
+.teamCrest{display:block;width:64px;height:64px;object-fit:contain;margin:0 auto 8px}.clubMini{width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:5px}.countdownSZ{text-align:center;color:#22ff88;font-weight:bold;font-variant-numeric:tabular-nums;margin:10px 0}.countdownSZ small{display:block;color:#aaa;font-weight:normal}.reminderSZ{border-left:3px solid #22ff88}
 </style>
 </head>
 <body>
@@ -163,6 +164,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
       <button id="filterFinished" aria-pressed="false" onclick="ustawFiltrMeczow('finished')">Zakończone</button>
       <button id="filterChanged" aria-pressed="false" onclick="ustawFiltrMeczow('changed')">Zmiany</button>
     </nav>
+    <div id="reminderSZ" class="card reminderSZ hidden" role="status"></div>
     <div id="matchNote" class="matchNote"></div>
     <div id="listaMeczow" class="small">Ładowanie meczów...</div>
   </section>
@@ -672,11 +674,12 @@ function rysujMecze(){
     ${naglowek}<article class="card">
     <div class="liga">EKSTRAKLASA • ${escapeHTML(terminMeczu(m))} ${filtrMeczow==="changed"?" • Kolejka "+(numerKolejki(m)??"?"):""} ${koniec?"• KONIEC":""}</div>
     <div class="mecz">
-     <b>${escapeHTML(m.home_team)}</b>
+     <b>${herb(m.home_team)}${escapeHTML(m.home_team)}</b>
      <span class="vs">VS</span>
-     <b>${escapeHTML(m.away_team)}</b>
+     <b>${herb(m.away_team)}${escapeHTML(m.away_team)}</b>
     </div>
-    ${wynikHTML}
+    ${odliczanieHTML(m)}
+     ${wynikHTML}
     ${typowanie}
     <div class="status">${statusTypu}</div>
      ${["live","finished"].includes(m.status)?`<div class="communityBox"><button class="btnDark" onclick="pokazSpolecznosc('${escapeHTML(id)}')">Typy społeczności</button><div id="community${escapeHTML(id)}" aria-live="polite"></div></div>`:""}
@@ -962,9 +965,10 @@ async function pokazMoje(){
    <div class="card">
     <div class="liga">${escapeHTML(terminMeczu(m))}</div>
     <div class="mecz">
-     <b>${escapeHTML(m.home_team)}</b><span class="vs">VS</span><b>${escapeHTML(m.away_team)}</b>
+     <b>${herb(m.home_team)}${escapeHTML(m.home_team)}</b><span class="vs">VS</span><b>${herb(m.away_team)}${escapeHTML(m.away_team)}</b>
     </div>
-    <div class="status">Twój typ: <b>${escapeHTML(nazwaTypu(typ,m))}</b></div>
+    ${odliczanieHTML(m)}
+     <div class="status">Twój typ: <b>${escapeHTML(nazwaTypu(typ,m))}</b></div>
     ${koniec?`<div class="status">Wynik: ${m.home_score}:${m.away_score} • ${pkt?'<span class="pkt">+1 pkt</span>':'0 pkt'}</div>`:""}
     ${!koniec&&moznaObstawiac(m)?'<div class="status">Możesz jeszcze zmienić typ w zakładce Mecze.</div>':""}
    </div>`;
@@ -1116,9 +1120,9 @@ const avatarSymbols=["SZ","GK","CB","ST","10","11","7","9","FC","PL","★","+ "]
 let playerCards=new Map(), profileRequest=0;
 function avatarSZ(id,uid){const i=Math.max(0,Math.min(11,(Number(id)||1)-1));return `<span class="avatarSZ" style="background:${avatarColors[i]}">${avatarSymbols[i]}${uid?`<img alt="" hidden data-avatar-user="${escapeHTML(uid)}">`:""}</span>`;}
 async function pobierzKarty(){const {data,error}=await sb.rpc("scorezone_player_cards");if(!error)playerCards=new Map((data||[]).map(p=>[p.user_id,p]));}
-function playerLink(id,nick){const p=playerCards.get(id);return `<button type="button" class="playerLink" data-player="${escapeHTML(id)}">${avatarSZ(p?.avatar_id,id)}<span>${escapeHTML(nick)}${p?.favorite_team?`<span class="small" style="display:block">${escapeHTML(p.favorite_team)}</span>`:""}</span></button>`;}
+function playerLink(id,nick){const p=playerCards.get(id);return `<button type="button" class="playerLink" data-player="${escapeHTML(id)}">${avatarSZ(p?.avatar_id,id)}<span>${escapeHTML(nick)}${p?.favorite_team?`<span class="small" style="display:block">${herb(p.favorite_team,true)}${escapeHTML(p.favorite_team)}</span>`:""}</span></button>`;}
 document.addEventListener("click",e=>{const b=e.target.closest("button[data-player]");if(b)otworzGracza(b.dataset.player);});
-function profileDetails(p){const hits=Number(p.correct_predictions)||0;const tiles=[[p.points,"Punkty"],[p.ranking_position??"—","Ranking główny"],[p.total_predictions,"Rozliczone typy"],[hits,"Trafienia"],[p.incorrect_predictions,"Nietrafione"],[Number(p.total_predictions)?Number(p.accuracy).toLocaleString("pl-PL")+"%":"—","Skuteczność"],[p.best_round_points,"Najlepsza kolejka (pkt)"]];return `<h3>${avatarSZ(p.avatar_id,p.user_id)} ${escapeHTML(p.nickname)}</h3><p class="small">${escapeHTML(p.favorite_team||"Brak ulubionego klubu")}</p><div class="statsGrid">${tiles.map(([v,l])=>`<div class="statTile"><strong>${escapeHTML(v)}</strong><span class="small">${l}</span></div>`).join("")}</div>`;}
+function profileDetails(p){const hits=Number(p.correct_predictions)||0;const tiles=[[p.points,"Punkty"],[p.ranking_position??"—","Ranking główny"],[p.total_predictions,"Rozliczone typy"],[hits,"Trafienia"],[p.incorrect_predictions,"Nietrafione"],[Number(p.total_predictions)?Number(p.accuracy).toLocaleString("pl-PL")+"%":"—","Skuteczność"],[p.best_round_points,"Najlepsza kolejka (pkt)"]];return `<h3>${avatarSZ(p.avatar_id,p.user_id)} ${escapeHTML(p.nickname)}</h3><p class="small">${herb(p.favorite_team,true)}${escapeHTML(p.favorite_team||"Brak ulubionego klubu")}</p><div class="statsGrid">${tiles.map(([v,l])=>`<div class="statTile"><strong>${escapeHTML(v)}</strong><span class="small">${l}</span></div>`).join("")}</div>`;}
 async function otworzGracza(id){const req=++profileRequest,d=el("playerDialog"),h=el("playerDetails");h.textContent="Ładowanie...";if(!d.open)d.showModal();const {data,error}=await sb.rpc("scorezone_public_profile",{p_user_id:id});if(req!==profileRequest)return;h.innerHTML=error?escapeHTML(error.message):data?.[0]?profileDetails(data[0]):"Brak profilu.";}
 async function pokazProfil(){if(!user)return;const h=el("ownProfile"),f=el("profileForm");f.classList.add("hidden");h.textContent="Ładowanie...";const {data,error}=await sb.rpc("scorezone_public_profile",{p_user_id:user.id});if(error||!data?.[0]){h.textContent=error?.message||"Brak profilu.";return;}const p=data[0];h.innerHTML=profileDetails(p);el("profileNick").value=p.nickname;el("profileAvatar").replaceChildren(...avatarSymbols.map((v,i)=>new Option("Avatar "+(i+1)+" – "+v,String(i+1))));el("profileAvatar").value=String(p.avatar_id||1);el("profileTeam").replaceChildren(new Option("Brak",""),...DRUZYNY.map(t=>new Option(t,t)));el("profileTeam").value=p.favorite_team||"";el("avatarPreview").innerHTML=avatarSZ(el("profileAvatar").value);f.classList.remove("hidden");}
 el("profileAvatar").addEventListener("change",()=>{el("avatarPreview").innerHTML=avatarSZ(el("profileAvatar").value);});
@@ -1195,6 +1199,29 @@ async function cofnijMecz(id){
  const {error}=await sb.rpc("scorezone_admin_reopen_match",{p_match_id:id});if(error){komunikat(error.message);return;}komunikat("Cofnięto zakończenie meczu.");await pobierzMecze();await pobierzTypy();
 }
 
+const crestFiles = Object.fromEntries(DRUZYNY.map((team,i)=>[team, ["legia","jagiellonia","lech","rakow","gornik","wisla-krakow","pogon","gks","widzew","zaglebie","piast","cracovia","motor","radomiak","korona","wisla-plock","slask","wieczysta"][i]]));
+function herb(team,mini=false){
+ const file=crestFiles[team];
+ return file?`<img class="${mini?'clubMini':'teamCrest'}" src="herby/${file}.png" alt="" loading="lazy" onerror="this.hidden=true;this.style.display='none'">`:'';
+}
+function odliczanieHTML(m){
+ if(m.status!=="scheduled"||m.date_confirmed!==true||Date.parse(m.starts_at)<=Date.now())return "";
+ return `<div class="countdownSZ" data-start="${Date.parse(m.starts_at)}"><small>Do rozpoczęcia meczu</small><span></span></div>`;
+}
+function aktualizujOdliczanie(){
+ const now=Date.now();
+ document.querySelectorAll('.countdownSZ').forEach(box=>{
+  const seconds=Math.max(0,Math.ceil((Number(box.dataset.start)-now)/1000));
+  const days=Math.floor(seconds/86400), h=Math.floor(seconds/3600)%24, m=Math.floor(seconds/60)%60, sec=seconds%60;
+  box.querySelector('span').textContent=seconds?`${days?days+' dni • ':''}${[h,m,sec].map(n=>String(n).padStart(2,'0')).join(' : ')}`:'Mecz rozpoczęty';
+ });
+ const host=el('reminderSZ');
+ const pending=meczeCache.filter(m=>moznaObstawiac(m)&&!mojeTypy[m.id]&&Date.parse(m.starts_at)-now<=86400000);
+ host.classList.toggle('hidden',!pending.length||!user);
+ const msg=pending.length?`Przypomnienie: ${pending.length} meczów w ciągu 24 godzin bez Twojego typu.`:'';
+ if(host.textContent!==msg)host.textContent=msg;
+}
+setInterval(aktualizujOdliczanie,1000);
 start();
 </script>
 <aside class="contactBox" aria-label="Kontakt i sugestie">
