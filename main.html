@@ -84,6 +84,12 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 .contactBox{position:fixed;right:15px;bottom:15px;z-index:10;max-width:290px;background:#222;color:#ddd;border:1px solid #22ff88;border-radius:12px;padding:12px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .contactBox strong,.contactBox a{color:#22ff88}
 @media(max-width:1300px){.contactBox{position:static;margin:15px 0 0 auto;max-width:290px}}
+.statsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.statTile{background:#292929;border-radius:12px;padding:14px;text-align:center}
+.statTile strong{display:block;color:#22ff88;font-size:25px;margin-bottom:5px}
+.progressTrack{height:7px;background:#444;border-radius:8px;overflow:hidden;margin:6px 0}
+.progressFill{height:100%;background:#22ff88}
+.communityBox{margin-top:12px;border-top:1px solid #444;padding-top:10px}
 </style>
 </head>
 <body>
@@ -108,6 +114,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
     <button id="tMecze" class="active" onclick="pokazTab('mecze')">Mecze</button>
     <button id="tRanking" onclick="pokazTab('ranking')">Tabela Główna</button>
     <button id="tMoje" onclick="pokazTab('moje')">Moje typy</button>
+    <button id="tStatystyki" onclick="pokazTab('statystyki')">Statystyki</button>
     <button id="tTabele" onclick="pokazTab('tabele')">Własne ligi</button>
   </nav>
 
@@ -153,12 +160,22 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
       <div id="adminInfo"></div>
       <div id="rankingLista">Ładowanie...</div>
     </div>
+    <div class="card">
+      <h3>Ranking kolejki</h3>
+      <label for="rankingRound">Wybierz kolejkę</label>
+      <select id="rankingRound" class="inputTxt" onchange="pokazRankingKolejki()"></select>
+      <div id="roundRankingList" aria-live="polite"></div>
+    </div>
   </section>
 
   <section id="tabMoje" class="hidden">
     <div id="mojeLista"></div>
   </section>
 
+  <section id="tabStatystyki" class="hidden">
+    <div class="card"><h3>Moje statystyki</h3><div id="statsList" aria-live="polite"></div></div>
+    <div class="card"><h3>Moje osiągnięcia</h3><div id="achievementList"></div></div>
+  </section>
   <section id="tabTabele" class="hidden">
     <div class="card">
       <h3>Stwórz własną ligę</h3>
@@ -337,6 +354,8 @@ async function start(){
     await pobierzMecze();
     await pobierzTypy();
     if(!el("tabMoje").classList.contains("hidden"))pokazMoje();
+     if(!el("tabStatystyki").classList.contains("hidden"))pokazStatystyki();
+     if(!el("tabRanking").classList.contains("hidden")){pokazRanking();pokazRankingKolejki();}
    }else{
     rysujMecze();
    }
@@ -349,14 +368,15 @@ async function start(){
 
 
 function pokazTab(tab){
- const tabs=["mecze","ranking","moje","tabele"];
+ const tabs=["mecze","ranking","moje","tabele","statystyki"];
  tabs.forEach(t=>{
   const id="tab"+t[0].toUpperCase()+t.slice(1);
   el(id).classList.toggle("hidden",t!==tab);
   el("t"+t[0].toUpperCase()+t.slice(1)).classList.toggle("active",t===tab);
  });
 
- if(tab==="ranking")pokazRanking();
+ if(tab==="ranking"){pokazRanking();pokazRankingKolejki();}
+ if(tab==="statystyki")pokazStatystyki();
  if(tab==="moje")pokazMoje();
  if(tab==="tabele")pokazTabele();
 }
@@ -626,8 +646,9 @@ function rysujMecze(){
     ${wynikHTML}
     ${typowanie}
     <div class="status">${statusTypu}</div>
-    ${adminHTML}
-   </article>`;
+     ${["live","finished"].includes(m.status)?`<div class="communityBox"><button class="btnDark" onclick="pokazSpolecznosc('${escapeHTML(id)}')">Typy społeczności</button><div id="community${escapeHTML(id)}" aria-live="polite"></div></div>`:""}
+     ${adminHTML}
+    </article>`;
  }).join("");
 }
 
@@ -1001,6 +1022,55 @@ async function wyjdzZTabeli(id){
  await pokazTabele();
 }
 
+let statsRequest=0, roundRequest=0;
+async function pokazStatystyki(){
+ const request=++statsRequest, host=el("statsList"), badges=el("achievementList");
+ host.textContent="Ładowanie...";
+ badges.textContent="";
+ const {data,error}=await sb.rpc("scorezone_my_stats");
+ if(request!==statsRequest)return;
+ if(error){host.textContent="Błąd statystyk: "+error.message;return;}
+ const d=data?.[0];
+ if(!d){host.textContent="Brak danych.";return;}
+ const total=Number(d.total_predictions), settled=Number(d.settled_predictions), correct=Number(d.correct_predictions);
+ const tiles=[[total,"Oddane typy"],[correct,"Trafione typy"],[Number(d.incorrect_predictions),"Nietrafione typy"],[settled?Number(d.accuracy).toLocaleString("pl-PL")+"%":"—","Skuteczność"],[total-settled,"Nierozliczone typy"],[Number(d.best_round_points),"Najlepsza kolejka (pkt)"]];
+ host.innerHTML='<div class="statsGrid">'+tiles.map(([v,label])=>`<div class="statTile"><strong>${escapeHTML(v)}</strong><span class="small">${label}</span></div>`).join("")+'</div><p class="small">Statystyki zapisane w bazie, bez punktów dodatkowych i typów oczekujących na synchronizację.</p>';
+ const levels=[[1,"Pierwsze trafienie"],[10,"Początkujący ekspert"],[50,"Piłkarski znawca"],[100,"Mistrz typowania"],[200,"Legenda ScoreZone+"]];
+ badges.innerHTML=levels.map(([n,name])=>`<div class="tabelaBox"><b>${name}</b><div class="small">${correct>=n?"Zdobyte":Math.min(correct,n)+" / "+n} • ${n} trafień</div><div class="progressTrack"><div class="progressFill" style="width:${Math.min(100,correct/n*100)}%"></div></div></div>`).join("");
+}
+async function pokazRankingKolejki(){
+ const select=el("rankingRound"), host=el("roundRankingList");
+ if(!select.options.length){
+  for(let n=1;n<=MAX_KOLEJEK;n++)select.add(new Option(n+". kolejka",String(n)));
+  select.value=String(aktualnaKolejka());
+ }
+ const request=++roundRequest;
+ host.textContent="Ładowanie...";
+ const {data,error}=await sb.rpc("scorezone_round_ranking",{p_round:Number(select.value)});
+ if(request!==roundRequest)return;
+ if(error){host.textContent="Błąd rankingu kolejki: "+error.message;return;}
+ let last=null, place=0;
+ host.innerHTML=(data||[]).map((u,i)=>{
+  const points=Number(u.points);
+  if(points!==last)place=i+1;
+  last=points;
+  return `<div class="row"><span>${place}. ${escapeHTML(u.nickname)} ${u.user_id===user.id?"(Ty)":""}<div class="small">Trafienia: ${Number(u.correct_predictions)}/${Number(u.total_predictions)}</div></span><b>${points} pkt</b></div>`;
+ }).join("")||"Brak rozliczonych typów w tej kolejce.";
+}
+async function pokazSpolecznosc(id){
+ const host=el("community"+id);
+ if(!host)return;
+ host.textContent="Ładowanie...";
+ const {data,error}=await sb.rpc("scorezone_community_stats",{p_match_id:id});
+ if(!host.isConnected)return;
+ if(error){host.textContent="Błąd: "+error.message;return;}
+ const d=data?.[0], total=Number(d?.total_count||0);
+ if(!total){host.textContent="Brak dostępnych statystyk.";return;}
+ host.innerHTML=[["1",d.home_count],["X",d.draw_count],["2",d.away_count]].map(([label,count])=>{
+  const pct=Number(count)/total*100;
+  return `<div class="small">${label}: ${pct.toLocaleString("pl-PL",{maximumFractionDigits:1})}%</div><div class="progressTrack"><div class="progressFill" style="width:${pct}%"></div></div>`;
+ }).join("")+`<div class="small">Liczba typów: ${total}</div>`;
+}
 start();
 </script>
 <aside class="contactBox" aria-label="Kontakt i sugestie">
