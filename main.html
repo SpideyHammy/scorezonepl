@@ -80,6 +80,10 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 .supportHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #supportDialog .supportImage{display:block;width:100%;height:auto;border-radius:12px;margin:16px 0}
 #supportDialog .supportNotice{text-align:center;font-size:18px;font-weight:bold;line-height:1.5;color:#22ff88}
+
+.contactBox{position:fixed;right:15px;bottom:15px;z-index:10;max-width:290px;background:#222;color:#ddd;border:1px solid #22ff88;border-radius:12px;padding:12px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.contactBox strong,.contactBox a{color:#22ff88}
+@media(max-width:1300px){.contactBox{position:static;margin:15px 0 0 auto;max-width:290px}}
 </style>
 </head>
 <body>
@@ -254,7 +258,7 @@ function punktyZaTyp(typ,wynik){
 }
 
 function moznaObstawiac(mecz){
- return mecz.status==="scheduled" && new Date(mecz.starts_at)>new Date();
+ return mecz.status==="scheduled" && mecz.date_confirmed===true && new Date(mecz.starts_at)>new Date();
 }
 
 function nazwaTypu(typ,mecz){
@@ -364,8 +368,8 @@ function aktualizujStatusOffline(){
 
 window.addEventListener("online",async()=>{
  aktualizujStatusOffline();
- await synchronizujOffline();
  await pobierzMecze();
+ await synchronizujOffline();
  await pobierzTypy();
 });
 
@@ -467,10 +471,17 @@ async function pobierzTypy(){
 }
 
 
+function przelozony(m){return m.status==="postponed" || m.was_postponed===true;}
+function terminMeczu(m){
+ if(m.status==="postponed")return "Mecz przełożony – termin do potwierdzenia";
+ if(m.status==="cancelled")return "Mecz odwołany";
+ if(m.date_confirmed===false)return "Dokładny termin do potwierdzenia";
+ return dataPL(m.starts_at);
+}
 function grupaMeczu(m, now=Date.now()){
  if(m.status==="finished")return "finished";
  if(["postponed","cancelled"].includes(m.status))return "changed";
- if(m.status==="scheduled" && new Date(m.starts_at).getTime()>now)return "upcoming";
+ if(m.status==="scheduled" && (m.date_confirmed===false || new Date(m.starts_at).getTime()>now))return "upcoming";
  return "pending";
 }
 
@@ -480,8 +491,8 @@ function numerKolejki(m){
 }
 
 function aktualnaKolejka(now=Date.now()){
- const mecze=meczeCache.filter(m=>numerKolejki(m)!==null);
- const aktywne=mecze.filter(m=>["scheduled","live"].includes(m.status) && new Date(m.starts_at).getTime()<=now && new Date(m.starts_at).getTime()>now-48*3600000);
+ const mecze=meczeCache.filter(m=>numerKolejki(m)!==null && !przelozony(m));
+ const aktywne=mecze.filter(m=>["scheduled","live"].includes(m.status) && m.date_confirmed!==false && new Date(m.starts_at).getTime()<=now && new Date(m.starts_at).getTime()>now-48*3600000);
  const przyszle=mecze.filter(m=>m.status==="scheduled" && new Date(m.starts_at).getTime()>now);
  const wgDaty=(a,b)=>new Date(a.starts_at)-new Date(b.starts_at);
  if(aktywne.length)return numerKolejki(aktywne.sort(wgDaty)[0]);
@@ -493,13 +504,13 @@ function aktualnaKolejka(now=Date.now()){
 function zmienKolejke(krok){
  const obecna=typeof wybranaKolejka==="number"?wybranaKolejka:aktualnaKolejka();
  wybranaKolejka=Math.max(1,Math.min(MAX_KOLEJEK,obecna+krok));
- filtrMeczow="all";
+ if(filtrMeczow!=="changed")filtrMeczow="all";
  rysujMecze();
 }
 
 function wrocDoAktualnej(){
  wybranaKolejka=null;
- filtrMeczow="all";
+ if(filtrMeczow!=="changed")filtrMeczow="all";
  rysujMecze();
 }
 
@@ -528,8 +539,9 @@ function rysujMecze(){
  el("roundPrev").disabled=kolejka<=1;
  el("roundNext").disabled=kolejka>=MAX_KOLEJEK;
  const groups={all:meczeKolejki,upcoming:[],pending:[],finished:[],changed:[]};
- for(const m of meczeKolejki)groups[grupaMeczu(m,now)].push(m);
- const labels={all:"Wszystkie",upcoming:"Nadchodzące",pending:"W trakcie",finished:"Zakończone",changed:"Przełożone / odwołane"};
+ for(const m of meczeKolejki){const g=grupaMeczu(m,now);if(g!=="changed")groups[g].push(m);}
+ groups.changed=meczeCache.filter(m=>przelozony(m)&& !["finished","cancelled"].includes(m.status));
+ const labels={all:"Wszystkie",upcoming:"Nadchodzące",pending:"W trakcie",finished:"Zakończone",changed:"Przełożone"};
  const buttons={all:"filterAll",upcoming:"filterUpcoming",pending:"filterPending",finished:"filterFinished",changed:"filterChanged"};
  for(const key of Object.keys(groups)){
   const btn=el(buttons[key]);
@@ -547,7 +559,7 @@ function rysujMecze(){
  }
  let poprzedniDzien="";
  host.innerHTML=lista.map(m=>{
-   const dzien=dzienMeczu(m.starts_at);
+   const dzien=m.date_confirmed===false||m.status==="postponed"?"Termin do potwierdzenia":dzienMeczu(m.starts_at);
    const naglowek=dzien!==poprzedniDzien?`<h3 class="matchDay">${escapeHTML(dzien)}</h3>`:"";
    poprzedniDzien=dzien;
   const id=m.id;
@@ -567,7 +579,7 @@ function rysujMecze(){
     </div>
     <div class="edytujInfo">${typ?"Możesz zmienić typ do rozpoczęcia meczu":"Wybierz typ 1X2"}</div>`;
   }else if(!koniec){
-   typowanie='<div class="zamkniete">'+(m.status==="postponed"?"Mecz przełożony – termin do potwierdzenia":m.status==="cancelled"?"Mecz odwołany":m.status==="live"?"Mecz w trakcie":"Typowanie zamknięte")+'</div>';
+   typowanie='<div class="zamkniete">'+(m.status==="postponed"?"Mecz przełożony – termin do potwierdzenia":m.status==="cancelled"?"Mecz odwołany":m.status==="live"?"Mecz w trakcie":m.date_confirmed===false?"Typowanie oczekuje na potwierdzenie terminu":"Typowanie zamknięte")+'</div>';
   }
 
   let wynikHTML="";
@@ -597,6 +609,7 @@ function rysujMecze(){
       <span>:</span>
       <input class="inputTxt" style="width:65px;text-align:center" type="number" min="0" max="30" id="awayScore${id}" value="${m.away_score??""}" placeholder="G">
      </div>
+     ${!["finished","live","cancelled"].includes(m.status)?`<button class="btnDark" onclick="edytujTermin('${escapeHTML(id)}')">Zmień termin</button> <button class="btnDark" onclick="przelozMecz('${escapeHTML(id)}')">Oznacz jako przełożony</button>`:""}
      <button class="btnGreen" onclick="zapiszWynik('${escapeHTML(id)}')">Zapisz wynik</button>
      <button class="btnRed" onclick="usunMecz('${escapeHTML(id)}')">Usuń mecz</button>
     </div>`;
@@ -604,7 +617,7 @@ function rysujMecze(){
 
   return `
     ${naglowek}<article class="card">
-    <div class="liga">EKSTRAKLASA • ${m.status==="postponed"?"Termin do potwierdzenia":m.status==="cancelled"?"Odwołany":dataPL(m.starts_at)} ${koniec?"• KONIEC":""}</div>
+    <div class="liga">EKSTRAKLASA • ${escapeHTML(terminMeczu(m))} ${filtrMeczow==="changed"?" • Kolejka "+(numerKolejki(m)??"?"):""} ${koniec?"• KONIEC":""}</div>
     <div class="mecz">
      <b>${escapeHTML(m.home_team)}</b>
      <span class="vs">VS</span>
@@ -732,6 +745,39 @@ async function adminDodajMecz(){
  await pobierzMecze();
 }
 
+function warsawInput(value){
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Warsaw",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(value));
+ const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+function warsawISO(value){
+ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))throw new Error("Nieprawidłowa data.");
+ const base=Date.parse(value+":00Z");
+ const candidates=[1,2].map(h=>new Date(base-h*3600000)).filter(d=>Number.isFinite(d.getTime())&&warsawInput(d)===value);
+ if(candidates.length!==1)throw new Error("Godzina nie istnieje lub jest niejednoznaczna w polskiej strefie czasowej.");
+ return candidates[0].toISOString();
+}
+async function edytujTermin(id){
+ if(!czyAdmin)return;
+ const m=meczeCache.find(x=>String(x.id)===String(id));
+ if(!m||!["scheduled","postponed"].includes(m.status))return;
+ const raw=prompt("Nowy potwierdzony termin (czas polski, RRRR-MM-DDTHH:MM):",warsawInput(m.starts_at));
+ if(raw===null)return;
+ try{
+ const date=warsawISO(raw.trim());
+ if(Date.parse(date)<=Date.now())throw new Error("Nowy termin musi być w przyszłości.");
+ if(!confirm("Potwierdzić termin "+dataPL(date)+" i otworzyć typowanie?"))return;
+ const {data,error}=await sb.from("scorezone_matches").update({starts_at:date,status:"scheduled",date_confirmed:true,manual_schedule:true,was_postponed:przelozony(m)}).eq("id",id).in("status",["scheduled","postponed"]).select("id").single();
+ if(error||!data)throw new Error(error?.message||"Nie zapisano terminu.");
+ komunikat("Termin zapisany. Typowanie otwarte.");await pobierzMecze();
+ }catch(e){komunikat(e.message);}
+}
+async function przelozMecz(id){
+ if(!czyAdmin||!confirm("Oznaczyć mecz jako przełożony i zamknąć typowanie do nowego terminu?"))return;
+ const {data,error}=await sb.from("scorezone_matches").update({status:"postponed",date_confirmed:false,manual_schedule:true,was_postponed:true}).eq("id",id).in("status",["scheduled","postponed"]).select("id").single();
+ if(error||!data){komunikat(error?.message||"Nie zapisano zmiany.");return;}
+ komunikat("Mecz przełożony. Dotychczasowe typy zachowane.");await pobierzMecze();
+}
 async function zapiszWynik(id){
  if(!czyAdmin)return;
 
@@ -855,7 +901,7 @@ async function pokazMoje(){
 
   return `
    <div class="card">
-    <div class="liga">${m.status==="postponed"?"Mecz przełożony":m.status==="cancelled"?"Mecz odwołany":dataPL(m.starts_at)}</div>
+    <div class="liga">${escapeHTML(terminMeczu(m))}</div>
     <div class="mecz">
      <b>${escapeHTML(m.home_team)}</b><span class="vs">VS</span><b>${escapeHTML(m.away_team)}</b>
     </div>
@@ -957,5 +1003,10 @@ async function wyjdzZTabeli(id){
 
 start();
 </script>
+<aside class="contactBox" aria-label="Kontakt i sugestie">
+  <strong>Kontakt i sugestie</strong><br>
+  Znalazłeś błąd albo chcesz zaproponować coś do dodania? Napisz:<br>
+  <a href="mailto:scorezone.pl.app@gmail.com">scorezone.pl.app@gmail.com</a>
+</aside>
 </body>
 </html>
