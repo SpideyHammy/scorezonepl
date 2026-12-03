@@ -90,6 +90,11 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 .progressTrack{height:7px;background:#444;border-radius:8px;overflow:hidden;margin:6px 0}
 .progressFill{height:100%;background:#22ff88}
 .communityBox{margin-top:12px;border-top:1px solid #444;padding-top:10px}
+
+.playerLink{display:inline-flex;align-items:center;gap:8px;background:transparent;border:0;color:white;text-align:left;cursor:pointer;font:inherit;padding:5px;max-width:100%;overflow-wrap:anywhere}
+.avatarSZ{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;color:white;font-weight:bold;flex-shrink:0}
+#playerDialog{width:min(480px,94vw);max-height:85vh;overflow:auto;background:#1e1e1e;color:white;border:1px solid #444;border-radius:14px;padding:18px}
+#playerDialog::backdrop{background:#000b}
 </style>
 </head>
 <body>
@@ -114,6 +119,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
     <button id="tMecze" class="active" onclick="pokazTab('mecze')">Mecze</button>
     <button id="tRanking" onclick="pokazTab('ranking')">Tabela Główna</button>
     <button id="tMoje" onclick="pokazTab('moje')">Moje typy</button>
+    <button id="tProfil" onclick="pokazTab('profil')">Mój profil</button>
     <button id="tStatystyki" onclick="pokazTab('statystyki')">Statystyki</button>
     <button id="tTabele" onclick="pokazTab('tabele')">Własne ligi</button>
   </nav>
@@ -204,7 +210,9 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
       <div id="akcjeTabeli" class="leagueActions"></div>
     </div>
   </section>
+<section id="tabProfil" class="hidden"><div class="card"><h3>Mój profil</h3><div id="ownProfile"></div><form id="profileForm" class="hidden"><label for="profileNick">Nick (zmiana raz na 7 dni)</label><input id="profileNick" class="inputTxt" required maxlength="24" minlength="3"><label for="profileAvatar">Avatar</label><select id="profileAvatar" class="inputTxt"></select><div id="avatarPreview"></div><label for="profileTeam">Ulubiony klub</label><select id="profileTeam" class="inputTxt"></select><button class="btnGreen" type="submit">Zapisz profil</button></form><p id="profileMsg" role="status" class="small"></p></div></section>
 </main>
+<dialog id="playerDialog"><form method="dialog"><button class="btnDark">Zamknij</button></form><div id="playerDetails"></div></dialog>
 <dialog id="supportDialog" aria-labelledby="supportTitle">
  <div class="supportHead"><h2 id="supportTitle">Wesprzyj ScoreZone+</h2><button class="btnDark" id="supportClose" type="button" aria-label="Zamknij">×</button></div>
  <img class="supportImage" src="wesprzyj.png" alt="Dwa chomiki budowlańcy w kaskach ScoreZone+">
@@ -368,7 +376,7 @@ async function start(){
 
 
 function pokazTab(tab){
- const tabs=["mecze","ranking","moje","tabele","statystyki"];
+ const tabs=["mecze","ranking","moje","tabele","statystyki","profil"];
  tabs.forEach(t=>{
   const id="tab"+t[0].toUpperCase()+t.slice(1);
   el(id).classList.toggle("hidden",t!==tab);
@@ -376,6 +384,7 @@ function pokazTab(tab){
  });
 
  if(tab==="ranking"){pokazRanking();pokazRankingKolejki();}
+ if(tab==="profil")pokazProfil();
  if(tab==="statystyki")pokazStatystyki();
  if(tab==="moje")pokazMoje();
  if(tab==="tabele")pokazTabele();
@@ -871,12 +880,13 @@ async function pokazRanking(){
   el("adminInfo").innerHTML='<div class="adminBox">Trafiony typ 1X2 = 1 punkt.</div>';
  }
 
+ await pobierzKarty();
  host.innerHTML=(data||[]).map((u,i)=>{
   const mine=u.id===user.id;
 
   let score=`
    <div class="row">
-    <span>${i+1}. ${escapeHTML(u.nickname)} ${mine?"(Ty)":""}</span>
+    <span>${i+1}. ${playerLink(u.id,u.nickname)} ${mine?"(Ty)":""}</span>
     <b>${u.points||0} pkt</b>
      ${czyAdmin?`<button class="btnDark" onclick="zmienPunkty('${u.id}')">Edytuj punkty</button>`:""}
    </div>`;
@@ -1002,7 +1012,8 @@ async function pokazSzczegolyTabeli(id){
  el("nazwaWybranej").textContent=league.name;
  el("kodWybranej").innerHTML=`<div class="kod">${escapeHTML(league.code)}</div>`;
  el("czlonkowieWybranej").textContent="Gracze: "+league.member_count;
- el("rankingWybranej").innerHTML=(ranking||[]).map((p,i)=>`<div class="row"><span>${i+1}. ${escapeHTML(p.nickname)} ${p.user_id===user.id?"(Ty)":""}</span><b>${p.points} pkt</b></div>`).join("")||"Brak graczy.";
+ await pobierzKarty();
+ el("rankingWybranej").innerHTML=(ranking||[]).map((p,i)=>`<div class="row"><span>${i+1}. ${playerLink(p.user_id,p.nickname)} ${p.user_id===user.id?"(Ty)":""}</span><b>${p.points} pkt</b></div>`).join("")||"Brak graczy.";
  el("akcjeTabeli").innerHTML="";
 }
 async function usunTabele(id){
@@ -1049,12 +1060,14 @@ async function pokazRankingKolejki(){
  const {data,error}=await sb.rpc("scorezone_round_ranking",{p_round:Number(select.value)});
  if(request!==roundRequest)return;
  if(error){host.textContent="Błąd rankingu kolejki: "+error.message;return;}
+ await pobierzKarty();
+ if(request!==roundRequest)return;
  let last=null, place=0;
  host.innerHTML=(data||[]).map((u,i)=>{
   const points=Number(u.points);
   if(points!==last)place=i+1;
   last=points;
-  return `<div class="row"><span>${place}. ${escapeHTML(u.nickname)} ${u.user_id===user.id?"(Ty)":""}<div class="small">Trafienia: ${Number(u.correct_predictions)}/${Number(u.total_predictions)}</div></span><b>${points} pkt</b></div>`;
+  return `<div class="row"><span>${place}. ${playerLink(u.user_id,u.nickname)} ${u.user_id===user.id?"(Ty)":""}<div class="small">Trafienia: ${Number(u.correct_predictions)}/${Number(u.total_predictions)}</div></span><b>${points} pkt</b></div>`;
  }).join("")||"Brak rozliczonych typów w tej kolejce.";
 }
 async function pokazSpolecznosc(id){
@@ -1071,6 +1084,20 @@ async function pokazSpolecznosc(id){
   return `<div class="small">${label}: ${pct.toLocaleString("pl-PL",{maximumFractionDigits:1})}%</div><div class="progressTrack"><div class="progressFill" style="width:${pct}%"></div></div>`;
  }).join("")+`<div class="small">Liczba typów: ${total}</div>`;
 }
+
+const avatarColors=["#2563eb","#15803d","#b91c1c","#7e22ce","#a16207","#0e7490","#be185d","#475569","#c2410c","#4338ca","#047857","#854d0e"];
+const avatarSymbols=["SZ","GK","CB","ST","10","11","7","9","FC","PL","★","+ "];
+let playerCards=new Map(), profileRequest=0;
+function avatarSZ(id){const i=Math.max(0,Math.min(11,(Number(id)||1)-1));return `<span class="avatarSZ" style="background:${avatarColors[i]}">${avatarSymbols[i]}</span>`;}
+async function pobierzKarty(){const {data,error}=await sb.rpc("scorezone_player_cards");if(!error)playerCards=new Map((data||[]).map(p=>[p.user_id,p]));}
+function playerLink(id,nick){const p=playerCards.get(id);return `<button type="button" class="playerLink" data-player="${escapeHTML(id)}">${avatarSZ(p?.avatar_id)}<span>${escapeHTML(nick)}${p?.favorite_team?`<span class="small" style="display:block">${escapeHTML(p.favorite_team)}</span>`:""}</span></button>`;}
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-player]");if(b)otworzGracza(b.dataset.player);});
+function profileDetails(p){const hits=Number(p.correct_predictions)||0;const tiles=[[p.points,"Punkty"],[p.ranking_position??"—","Ranking główny"],[p.total_predictions,"Rozliczone typy"],[hits,"Trafienia"],[p.incorrect_predictions,"Nietrafione"],[Number(p.total_predictions)?Number(p.accuracy).toLocaleString("pl-PL")+"%":"—","Skuteczność"],[p.best_round_points,"Najlepsza kolejka (pkt)"]];return `<h3>${avatarSZ(p.avatar_id)} ${escapeHTML(p.nickname)}</h3><p class="small">${escapeHTML(p.favorite_team||"Brak ulubionego klubu")}</p><div class="statsGrid">${tiles.map(([v,l])=>`<div class="statTile"><strong>${escapeHTML(v)}</strong><span class="small">${l}</span></div>`).join("")}</div><h3 style="margin-top:15px">Osiągnięcia</h3>${[[1,"Pierwsze trafienie"],[10,"Początkujący ekspert"],[50,"Piłkarski znawca"],[100,"Mistrz typowania"],[200,"Legenda ScoreZone+"]].map(([n,l])=>`<div class="tabelaBox">${l} • ${hits>=n?"Zdobyte":hits+" / "+n}</div>`).join("")}`;}
+async function otworzGracza(id){const req=++profileRequest,d=el("playerDialog"),h=el("playerDetails");h.textContent="Ładowanie...";if(!d.open)d.showModal();const {data,error}=await sb.rpc("scorezone_public_profile",{p_user_id:id});if(req!==profileRequest)return;h.innerHTML=error?escapeHTML(error.message):data?.[0]?profileDetails(data[0]):"Brak profilu.";}
+async function pokazProfil(){if(!user)return;const h=el("ownProfile"),f=el("profileForm");f.classList.add("hidden");h.textContent="Ładowanie...";const {data,error}=await sb.rpc("scorezone_public_profile",{p_user_id:user.id});if(error||!data?.[0]){h.textContent=error?.message||"Brak profilu.";return;}const p=data[0];h.innerHTML=profileDetails(p);el("profileNick").value=p.nickname;el("profileAvatar").replaceChildren(...avatarSymbols.map((v,i)=>new Option("Avatar "+(i+1)+" – "+v,String(i+1))));el("profileAvatar").value=String(p.avatar_id||1);el("profileTeam").replaceChildren(new Option("Brak",""),...DRUZYNY.map(t=>new Option(t,t)));el("profileTeam").value=p.favorite_team||"";el("avatarPreview").innerHTML=avatarSZ(el("profileAvatar").value);f.classList.remove("hidden");}
+el("profileAvatar").addEventListener("change",()=>{el("avatarPreview").innerHTML=avatarSZ(el("profileAvatar").value);});
+el("profileForm").addEventListener("submit",async e=>{e.preventDefault();const btn=e.currentTarget.querySelector("button[type=submit]");if(btn.disabled)return;btn.disabled=true;const msg=el("profileMsg");msg.textContent="Zapisywanie...";try{const nick=el("profileNick").value.trim();const {error}=await sb.rpc("scorezone_update_profile",{p_nickname:nick,p_avatar_id:Number(el("profileAvatar").value),p_favorite_team:el("profileTeam").value||null});if(error)throw error;el("nick").textContent=nick;msg.textContent="Profil zapisany.";await pokazProfil();await pobierzKarty();}catch(e){msg.textContent=e.message;}finally{btn.disabled=false;}});
+
 start();
 </script>
 <aside class="contactBox" aria-label="Kontakt i sugestie">
