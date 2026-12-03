@@ -1202,7 +1202,7 @@ async function cofnijMecz(id){
 const crestFiles = Object.fromEntries(DRUZYNY.map((team,i)=>[team, ["legia","jagiellonia","lech","rakow","gornik","wisla-krakow","pogon","gks","widzew","zaglebie","piast","cracovia","motor","radomiak","korona","wisla-plock","slask","wieczysta"][i]]));
 function herb(team,mini=false){
  const file=crestFiles[team];
- return file?`<img class="${mini?'clubMini':'teamCrest'}" src="herby/${file}.png" alt="" loading="lazy" onerror="this.hidden=true;this.style.display='none'">`:'';
+ return file?`<img class="${mini?'clubMini':'teamCrest'}" src="${SUPABASE_URL}/storage/v1/object/public/herby/${file}.png" alt="" loading="lazy" onerror="this.hidden=true;this.style.display='none'">`:'';
 }
 function odliczanieHTML(m){
  if(m.status!=="scheduled"||m.date_confirmed!==true||Date.parse(m.starts_at)<=Date.now())return "";
