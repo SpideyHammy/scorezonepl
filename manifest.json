@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "ScoreZone+",
+  "short_name": "ScoreZone+",
+  "description": "Typowanie meczów Ekstraklasy",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#22ff88",
+  "lang": "pl",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
