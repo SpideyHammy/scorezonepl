@@ -2,17 +2,32 @@
   "id": "/",
   "name": "ScoreZone+",
   "short_name": "ScoreZone+",
-  "description": "Typowanie meczów Ekstraklasy",
+  "description": "Typuj mecze Ekstraklasy, zdobywaj punkty i rywalizuj ze znajomymi!",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#111111",
   "theme_color": "#22ff88",
   "lang": "pl",
+  "categories": ["sports", "entertainment"],
+  "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/favicon.png",
-      "sizes": "any",
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-180.png",
+      "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     }
