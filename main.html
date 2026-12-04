@@ -1,3 +1,6 @@
+
+
+
 <!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -231,7 +234,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 </dialog><dialog id="ownDialog"><form method="dialog"><button class="btnDark">Zamknij profil</button></form><section id="tabProfil" ><div class="card"><h3>Mój profil</h3><div id="ownProfile"></div><form id="profileForm" class="hidden"><label for="profileNick">Nick (zmiana raz na 7 dni)</label><input id="profileNick" class="inputTxt" required maxlength="24" minlength="3"><label for="profileAvatar">Avatar</label><select id="profileAvatar" class="inputTxt"></select><div id="avatarPreview"></div><label for="profileTeam">Ulubiony klub</label><select id="profileTeam" class="inputTxt"></select><button class="btnGreen" type="submit">Zapisz profil</button></form><div class="card"><label for="avatarFile">Wgraj własny avatar (JPG, PNG, WebP)</label><p class="small">Widoczny dla zalogowanych graczy. Nie używaj zdjęć zawierających prywatne dane.</p><input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" class="inputTxt"><button id="uploadAvatar" class="btnGreen" type="button">Wgraj zdjęcie</button><button id="deleteAvatar" class="btnDark" type="button">Usuń zdjęcie</button><p id="avatarMsg" role="status" class="small"></p></div><p id="profileMsg" role="status" class="small"></p></div></section>  <section id="tabStatystyki" >
     <div class="card"><h3>Moje statystyki</h3><div id="statsList" aria-live="polite"></div></div>
 
-  </section><div class="card"><h3>Powiadomienia push</h3><p class="small">Na iPhonie dodaj stronę do ekranu początkowego. Powiadomienia są dobrowolne.</p><label style="display:block;padding:8px"><input type="checkbox" id="push_reminder_24h" checked disabled> 24 godziny przed meczem</label><label style="display:block;padding:8px"><input type="checkbox" id="push_reminder_1h" checked disabled> Godzinę przed meczem</label><label style="display:block;padding:8px"><input type="checkbox" id="push_points_notification" checked disabled> Zdobyte punkty</label><label style="display:block;padding:8px"><input type="checkbox" id="push_new_round" checked disabled> Nowa kolejka</label><label style="display:block;padding:8px"><input type="checkbox" id="push_announcements" checked disabled> Ogłoszenia</label><label style="display:block;padding:8px"><input type="checkbox" id="push_schedule_changes" checked disabled> Zmiany terminów</label><button class="btnGreen" id="pushEnable" disabled>Włącz na tym urządzeniu</button><button class="btnDark" id="pushSave" disabled>Zapisz ustawienia</button> <button class="btnDark" id="pushDisable" disabled>Wyłącz na tym urządzeniu</button><button class="btnGreen hidden" id="pushTest" disabled>Wyślij test</button><p class="small" id="pushMsg" role="status"></p></div></dialog>
+  </section><div class="card"><h3>Powiadomienia push</h3><p class="small">Na iPhonie dodaj stronę do ekranu początkowego. Powiadomienia są dobrowolne.</p><label style="display:block;padding:8px"><input type="checkbox" id="push_reminder_24h" checked disabled> 24 godziny przed meczem</label><label style="display:block;padding:8px"><input type="checkbox" id="push_reminder_1h" checked disabled> Godzinę przed meczem</label><label style="display:block;padding:8px"><input type="checkbox" id="push_points_notification" checked disabled> Zdobyte punkty</label><label style="display:block;padding:8px"><input type="checkbox" id="push_new_round" checked disabled> Nowa kolejka</label><label style="display:block;padding:8px"><input type="checkbox" id="push_announcements" checked disabled> Ogłoszenia</label><label style="display:block;padding:8px"><input type="checkbox" id="push_schedule_changes" checked disabled> Zmiany terminów</label><button class="btnGreen" id="pushEnable" disabled>Włącz na tym urządzeniu</button><button class="btnDark" id="pushSave" disabled>Zapisz ustawienia</button> <button class="btnDark" id="pushDisable" disabled>Wyłącz na tym urządzeniu</button><p class="small" id="pushMsg" role="status"></p></div></dialog>
 <dialog id="playerDialog"><form method="dialog"><button class="btnDark">Zamknij</button></form><div id="playerDetails"></div></dialog>
 <dialog id="supportDialog" aria-labelledby="supportTitle">
  <div class="supportHead"><h2 id="supportTitle">Wesprzyj ScoreZone+</h2><button class="btnDark" id="supportClose" type="button" aria-label="Zamknij">×</button></div>
@@ -1229,7 +1232,7 @@ setInterval(aktualizujOdliczanie,1000);
 const pushKey = "BOEvskcayHCFR1nA90skJE5mTyLfXIJ3hkESUM30oswGxej7t2zLf-Dgt_JzMBp_kqCJO-qOgky2fkN28CCXBfI";
 const pushFields = ["reminder_24h", "reminder_1h", "points_notification", "new_round", "announcements", "schedule_changes"];
 let pushReg=null, pushBusy=false;
-const pushButtons=['pushEnable','pushSave','pushDisable','pushTest'];
+const pushButtons=['pushEnable','pushSave','pushDisable'];
 function pushLock(v){pushBusy=v; for(const id of pushButtons)el(id).disabled=v;}
 async function pushRegistration(){
  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))throw new Error('Powiadomienia niedostępne. Na iPhonie otwórz aplikację z ekranu początkowego.');
@@ -1240,7 +1243,6 @@ async function pushLoad(){
  if(pushBusy)return;pushLock(true);const msg=el('pushMsg');
  try{const {data,error}=await sb.from('scorezone_notification_settings').select('*').eq('user_id',user.id).maybeSingle();if(error)throw error;
  for(const k of pushFields){el('push_'+k).checked=data?.[k]!==false;el('push_'+k).disabled=false;}
- el('pushTest').classList.toggle('hidden',!czyAdmin);
  const r=await pushRegistration();const sub=await r.pushManager.getSubscription();msg.textContent=sub?'Subskrypcja przeglądarki istnieje. Włącz ponownie, aby przypisać ją do konta.':'Powiadomienia na tym urządzeniu są wyłączone.';
  }catch(e){msg.textContent=e.message;}finally{pushLock(false);}
 }
@@ -1262,7 +1264,6 @@ async function pushAction(fn){if(pushBusy)return;pushLock(true);try{await fn();}
 el('pushEnable').onclick=()=>pushAction(pushEnable);
 el('pushSave').onclick=()=>pushAction(async()=>{await pushSave();el('pushMsg').textContent='Ustawienia zapisane.';});
 el('pushDisable').onclick=()=>pushAction(async()=>{await pushOff();el('pushMsg').textContent='Powiadomienia wyłączone na tym urządzeniu.';});
-el('pushTest').onclick=()=>pushAction(async()=>{const {data,error}=await sb.functions.invoke('send-push',{body:{type:'test'}});if(error)throw error;el('pushMsg').textContent=data?.message||'Brak odpowiedzi.';});
 
 start();
 </script>
@@ -1273,3 +1274,7 @@ start();
 </aside>
 </body>
 </html>
+
+
+
+
