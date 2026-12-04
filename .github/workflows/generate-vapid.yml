@@ -1,0 +1,49 @@
+name: ScoreZone Generate VAPID
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: rzwrkaxkaejniywxjxyq
+
+    steps:
+      - name: Instalacja Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalacja Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Instalacja Web Push
+        run: npm install --no-save web-push@3.6.7
+
+      - name: Generowanie i zapis kluczy
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          PUBLIC_KEY=$(node -e "const k=require('web-push').generateVAPIDKeys(); console.log(k.publicKey); console.error(k.privateKey)" 2>"$RUNNER_TEMP/vapid-private")
+          PRIVATE_KEY=$(cat "$RUNNER_TEMP/vapid-private")
+          rm -f "$RUNNER_TEMP/vapid-private"
+
+          echo "::add-mask::$PRIVATE_KEY"
+
+          supabase secrets set \
+            "VAPID_PUBLIC_KEY=$PUBLIC_KEY" \
+            "VAPID_PRIVATE_KEY=$PRIVATE_KEY" \
+            "VAPID_SUBJECT=https://scorezoneplus.pl" \
+            --project-ref "$PROJECT_REF"
+
+          echo "Klucze zapisane w Supabase."
+          echo "Klucz publiczny: $PUBLIC_KEY"
