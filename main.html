@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="favicon.png">
+<link rel="apple-touch-icon" href="/icon-180.png">
 <meta charset="UTF-8">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#111111">
@@ -228,7 +228,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 <details><summary>Użytkownicy</summary><button class="btnDark" onclick="pobierzAdminUsers()">Odśwież</button><p id="userCount"></p><input id="userSearch" class="inputTxt" placeholder="Szukaj nicku lub e-maila" oninput="rysujAdminUsers()"><div id="adminUsers"></div></details>
 <details><summary>Historia administratorów</summary><button class="btnDark" onclick="pobierzLogi(false)">Odśwież</button><div id="adminLogs"></div></details>
 <details><summary>Historia synchronizacji</summary><button class="btnDark" onclick="pobierzLogi(true)">Odśwież</button><div id="syncLogs"></div></details>
-</dialog><dialog id="ownDialog"><form method="dialog"><button class="btnDark">Zamknij profil</button></form><section id="tabProfil" ><div class="card"><h3>Mój profil</h3><div id="ownProfile"></div><form id="profileForm" class="hidden"><label for="profileNick">Nick (zmiana raz na 7 dni)</label><input id="profileNick" class="inputTxt" required maxlength="24" minlength="3"><label for="profileAvatar">Avatar</label><select id="profileAvatar" class="inputTxt"></select><div id="avatarPreview"></div><label for="profileTeam">Ulubiony klub</label><select id="profileTeam" class="inputTxt"></select><button class="btnGreen" type="submit">Zapisz profil</button></form><div class="card"><label for="avatarFile">Wgraj własny avatar (JPG, PNG, WebP)</label><p class="small">Widoczny dla zalogowanych graczy. Nie używaj zdjęć zawierających prywatne dane.</p><input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" class="inputTxt"><button id="uploadAvatar" class="btnGreen" type="button">Wgraj zdjęcie</button><button id="deleteAvatar" class="btnDark" type="button">Usuń zdjęcie</button><p id="avatarMsg" role="status" class="small"></p></div><p id="profileMsg" role="status" class="small"></p></div></section>  <section id="tabStatystyki" >
+</dialog><dialog id="ownDialog"><form method="dialog"><button class="btnDark">Zamknij profil</button></form><div class="card"><h3>Aplikacja ScoreZone+</h3><button id="szInstall" class="btnGreen" type="button">Zainstaluj aplikację</button><p id="szInstallInfo" class="small" role="status"></p></div><section id="tabProfil" ><div class="card"><h3>Mój profil</h3><div id="ownProfile"></div><form id="profileForm" class="hidden"><label for="profileNick">Nick (zmiana raz na 7 dni)</label><input id="profileNick" class="inputTxt" required maxlength="24" minlength="3"><label for="profileAvatar">Avatar</label><select id="profileAvatar" class="inputTxt"></select><div id="avatarPreview"></div><label for="profileTeam">Ulubiony klub</label><select id="profileTeam" class="inputTxt"></select><button class="btnGreen" type="submit">Zapisz profil</button></form><div class="card"><label for="avatarFile">Wgraj własny avatar (JPG, PNG, WebP)</label><p class="small">Widoczny dla zalogowanych graczy. Nie używaj zdjęć zawierających prywatne dane.</p><input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" class="inputTxt"><button id="uploadAvatar" class="btnGreen" type="button">Wgraj zdjęcie</button><button id="deleteAvatar" class="btnDark" type="button">Usuń zdjęcie</button><p id="avatarMsg" role="status" class="small"></p></div><p id="profileMsg" role="status" class="small"></p></div></section>  <section id="tabStatystyki" >
     <div class="card"><h3>Moje statystyki</h3><div id="statsList" aria-live="polite"></div></div>
 
   </section><div class="card"><h3>Powiadomienia push</h3><p class="small">Na iPhonie dodaj stronę do ekranu początkowego. Powiadomienia są dobrowolne.</p><label style="display:block;padding:8px"><input type="checkbox" id="push_reminder_24h" checked disabled> 24 godziny przed meczem</label><label style="display:block;padding:8px"><input type="checkbox" id="push_reminder_1h" checked disabled> Godzinę przed meczem</label><label style="display:block;padding:8px"><input type="checkbox" id="push_points_notification" checked disabled> Zdobyte punkty</label><label style="display:block;padding:8px"><input type="checkbox" id="push_new_round" checked disabled> Nowa kolejka</label><label style="display:block;padding:8px"><input type="checkbox" id="push_announcements" checked disabled> Ogłoszenia</label><label style="display:block;padding:8px"><input type="checkbox" id="push_schedule_changes" checked disabled> Zmiany terminów</label><button class="btnGreen" id="pushEnable" disabled>Włącz na tym urządzeniu</button><button class="btnDark" id="pushSave" disabled>Zapisz ustawienia</button> <button class="btnDark" id="pushDisable" disabled>Wyłącz na tym urządzeniu</button><p class="small" id="pushMsg" role="status"></p></div></dialog>
@@ -240,6 +240,26 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
  <form method="dialog"><button class="btnGreen" type="submit">Zamknij</button></form>
 </dialog>
 
+<script>
+(()=>{
+ let installPrompt=null;
+ const button=document.getElementById('szInstall');
+ const info=document.getElementById('szInstallInfo');
+ const mode=window.matchMedia('(display-mode: standalone)');
+ const installed=()=>mode.matches||navigator.standalone===true;
+ function refresh(){button.hidden=installed();info.textContent=installed()?'ScoreZone+ jest otwarty jako aplikacja.':'';}
+ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;refresh();});
+ window.addEventListener('appinstalled',()=>{installPrompt=null;button.hidden=true;info.textContent='ScoreZone+ został zainstalowany.';});
+ if(mode.addEventListener)mode.addEventListener('change',refresh);
+ button.addEventListener('click',async()=>{
+  if(installPrompt){const prompt=installPrompt;installPrompt=null;try{await prompt.prompt();const choice=await prompt.userChoice;info.textContent=choice.outcome==='accepted'?'Zaakceptowano instalację.':'Instalacja anulowana.';}catch{info.textContent='Użyj menu przeglądarki, aby zainstalować aplikację.';}return;}
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  info.textContent=ios?'Otwórz stronę w Safari, wybierz Udostępnij → Do ekranu początkowego → Dodaj.':'Otwórz menu przeglądarki i wybierz Zainstaluj aplikację lub Dodaj do ekranu głównego, jeśli opcja jest dostępna.';
+ });
+ refresh();
+ if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('ScoreZone Service Worker:',e));
+})();
+</script>
 <script>
 "use strict";
 
@@ -1271,7 +1291,3 @@ start();
 </aside>
 </body>
 </html>
-
-
-
-
