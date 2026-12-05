@@ -1,8 +1,3 @@
-
-
-
-
-
 <!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -108,7 +103,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 #ownDialog{width:min(520px,94vw);max-height:88vh;overflow:auto;background:#1e1e1e;color:white;border:1px solid #444;border-radius:14px;padding:16px}#ownDialog::backdrop{background:#000b}
 #adminDialog{width:min(650px,94vw);max-height:90vh;overflow:auto;background:#1e1e1e;color:white;border:1px solid #444;border-radius:14px;padding:18px}#adminDialog::backdrop{background:#000b}#adminDialog details{margin:12px 0;padding:12px;background:#292929;border-radius:10px}#adminDialog summary{cursor:pointer;font-weight:bold;color:#22ff88;margin-bottom:10px}#adminDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}#adminDialog textarea{min-height:75px}
 .teamCrest{display:block;width:64px;height:64px;object-fit:contain;margin:0 auto 8px}.clubMini{width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:5px}.countdownSZ{text-align:center;color:#22ff88;font-weight:bold;font-variant-numeric:tabular-nums;margin:10px 0}.countdownSZ small{display:block;color:#aaa;font-weight:normal}.reminderSZ{border-left:3px solid #22ff88}
-.ekScroll{overflow-x:auto;border-radius:10px;max-width:100%}.ekTable{border-collapse:separate;border-spacing:0;width:100%;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}.ekTable th,.ekTable td{padding:9px 6px;text-align:center;border-bottom:1px solid #333}.ekTable th{color:#aaa;background:#252525}.ekTable .ekClub{text-align:left;white-space:normal;min-width:145px}.ekTable .ekClub img{width:22px;height:22px}.ekTable .ekPos{border-left:4px solid #555}.ekTable .ekFirst{border-left-color:#22ff88}.ekTable .ekEurope{border-left-color:#3b82f6}.ekTable .ekDown{border-left-color:#ef4444}.ekTable .ekFavorite td{background:#18382a;border-top:1px solid #22ff88;border-bottom:1px solid #22ff88}.ekTable .ekPoints{color:#22ff88;font-weight:bold}.ekForm{display:flex;gap:3px;justify-content:center}.ekForm span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;color:white;font-weight:bold}.ekZ{background:#15803d}.ekR{background:#666}.ekP{background:#b91c1c}.ekLegend{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.ekLegend span{border-left:4px solid;padding-left:6px}.ekHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ekForm{display:flex;gap:3px;justify-content:center}.ekForm span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;color:white;font-weight:bold}.ekZ{background:#15803d}.ekR{background:#666}.ekP{background:#b91c1c}
 #matchDialog{width:min(680px,95vw);max-height:90vh;overflow:auto;background:#1e1e1e;color:white;border:1px solid #444;border-radius:16px;padding:16px}#matchDialog::backdrop{background:#000b}.mcOpen{width:100%;margin:12px 0;padding:10px;border:1px solid #22ff88;background:#18382a;color:#22ff88;border-radius:9px;font-weight:bold;cursor:pointer}.mcScore{font-size:25px;white-space:nowrap}.mcEvent{display:flex;gap:15px;padding:12px 0;border-bottom:1px solid #444}.mcEvent>strong{color:#22ff88;min-width:40px}.mcStat{margin:14px 0}.mcStat>div:first-child{display:flex;justify-content:space-between;gap:8px;text-align:center}.mcBar{height:7px;background:#777;border-radius:6px;overflow:hidden;margin-top:6px}.mcBar i{display:block;height:100%;background:#22ff88}.mcPitch{background:repeating-linear-gradient(#17683b 0 48px,#1b7542 48px 96px);border:2px solid #ffffff99;border-radius:8px;padding:12px 4px;display:flex;flex-direction:column;gap:18px}.mcPitchRow{display:flex;justify-content:space-evenly;gap:3px}.mcPlayer{flex:1;min-width:0;text-align:center;font-size:11px;overflow-wrap:anywhere}.mcPlayer b{display:grid;place-items:center;background:#22ff88;color:#111;border-radius:50%;width:30px;height:30px;margin:0 auto 5px}.mcReserve{padding:7px;border-bottom:1px solid #333}.mcHistoryRow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;text-align:center;padding:10px 0;border-bottom:1px solid #444}.mcHistoryRow small{grid-column:1/-1;color:#aaa}.mcHistoryRow b{color:#22ff88}#mcTabs button{min-width:40%}
 </style>
 </head>
@@ -139,7 +134,6 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
     <button id="tRanking" onclick="pokazTab('ranking')">Tabela Główna</button>
     <button id="tMoje" onclick="pokazTab('moje')">Moje typy</button>
     <button id="tTabele" onclick="pokazTab('tabele')">Własne ligi</button>
-    <button id="tEkstraklasa" onclick="pokazTab('ekstraklasa')">Ekstraklasa</button>
   </nav>
 
   <section id="tabMecze">
@@ -227,17 +221,6 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
     </div>
   </section>
 
-<section id="tabEkstraklasa" class="hidden">
-  <div class="card">
-    <div class="ekHead"><h3>Tabela Ekstraklasy</h3><button class="btnDark" id="ekRefresh" type="button" onclick="pokazEkstraklase()">Odśwież</button></div>
-    <p class="small">Sezon 2026/27 • tabela na podstawie zakończonych meczów w ScoreZone+</p>
-    <div id="ekStatus" class="small" role="status"></div>
-    <div id="ekLista" class="ekScroll" tabindex="0" aria-label="Tabela ligowa, przewijana poziomo"></div>
-    <div class="ekLegend small"><span style="border-color:#22ff88">1. miejsce</span><span style="border-color:#3b82f6">2–4. miejsca pucharowe</span><span style="border-color:#ef4444">16–18. strefa spadkowa</span></div>
-    <p class="small">M – mecze, Z – zwycięstwa, R – remisy, P – porażki, B+ – zdobyte, B− – stracone, BB – bilans. Forma: najnowszy mecz po prawej. Miejsca pucharowe orientacyjne; zależą od zasad kwalifikacji i Pucharu Polski.</p>
-    <p class="small">Tabela nie jest oficjalnym źródłem klasyfikacji. Zależy od kompletności wyników, korekt punktowych i zastosowanych kryteriów remisów punktowych.</p>
-  </div>
-</section>
 </div></main>
 <dialog id="adminDialog"><form method="dialog"><button class="btnDark">Zamknij</button></form>
 <h2>Panel administratora</h2><p id="adminStatus" role="status"></p>
@@ -431,7 +414,6 @@ async function start(){
     if(!el("tabMoje").classList.contains("hidden"))pokazMoje();
      if(el("ownDialog").open)pokazStatystyki();
      if(!el("tabRanking").classList.contains("hidden")){pokazRanking();pokazRankingKolejki();}
-      if(!el("tabEkstraklasa").classList.contains("hidden"))pokazEkstraklase();
    }else{
     rysujMecze();
    }
@@ -444,7 +426,7 @@ async function start(){
 
 
 function pokazTab(tab){
- const tabs=["mecze","ranking","moje","tabele","ekstraklasa"];
+ const tabs=["mecze","ranking","moje","tabele"];
  tabs.forEach(t=>{
   const id="tab"+t[0].toUpperCase()+t.slice(1);
   el(id).classList.toggle("hidden",t!==tab);
@@ -456,7 +438,6 @@ function pokazTab(tab){
 
  if(tab==="moje")pokazMoje();
  if(tab==="tabele")pokazTabele();
- if(tab==="ekstraklasa")pokazEkstraklase();
 }
 
 
@@ -1173,7 +1154,7 @@ function profileDetails(p){const hits=Number(p.correct_predictions)||0;const til
 async function otworzGracza(id){const req=++profileRequest,d=el("playerDialog"),h=el("playerDetails");h.textContent="Ładowanie...";if(!d.open)d.showModal();const {data,error}=await sb.rpc("scorezone_public_profile",{p_user_id:id});if(req!==profileRequest)return;h.innerHTML=error?escapeHTML(error.message):data?.[0]?profileDetails(data[0]):"Brak profilu.";}
 async function pokazProfil(){if(!user)return;const h=el("ownProfile"),f=el("profileForm");f.classList.add("hidden");h.textContent="Ładowanie...";const {data,error}=await sb.rpc("scorezone_public_profile",{p_user_id:user.id});if(error||!data?.[0]){h.textContent=error?.message||"Brak profilu.";return;}const p=data[0];h.innerHTML=profileDetails(p);el("profileNick").value=p.nickname;el("profileAvatar").replaceChildren(...avatarSymbols.map((v,i)=>new Option("Avatar "+(i+1)+" – "+v,String(i+1))));el("profileAvatar").value=String(p.avatar_id||1);el("profileTeam").replaceChildren(new Option("Brak",""),...DRUZYNY.map(t=>new Option(t,t)));el("profileTeam").value=p.favorite_team||"";el("avatarPreview").innerHTML=avatarSZ(el("profileAvatar").value);f.classList.remove("hidden");}
 el("profileAvatar").addEventListener("change",()=>{el("avatarPreview").innerHTML=avatarSZ(el("profileAvatar").value);});
-el("profileForm").addEventListener("submit",async e=>{e.preventDefault();const btn=e.currentTarget.querySelector("button[type=submit]");if(btn.disabled)return;btn.disabled=true;const msg=el("profileMsg");msg.textContent="Zapisywanie...";try{const nick=el("profileNick").value.trim();const {error}=await sb.rpc("scorezone_update_profile",{p_nickname:nick,p_avatar_id:Number(el("profileAvatar").value),p_favorite_team:el("profileTeam").value||null});if(error)throw error;el("nick").textContent=nick;msg.textContent="Profil zapisany.";await pokazProfil();await pobierzKarty();await odswiezAvatarNaglowka();rysujEkstraklase();}catch(e){msg.textContent=e.message;}finally{btn.disabled=false;}});
+el("profileForm").addEventListener("submit",async e=>{e.preventDefault();const btn=e.currentTarget.querySelector("button[type=submit]");if(btn.disabled)return;btn.disabled=true;const msg=el("profileMsg");msg.textContent="Zapisywanie...";try{const nick=el("profileNick").value.trim();const {error}=await sb.rpc("scorezone_update_profile",{p_nickname:nick,p_avatar_id:Number(el("profileAvatar").value),p_favorite_team:el("profileTeam").value||null});if(error)throw error;el("nick").textContent=nick;msg.textContent="Profil zapisany.";await pokazProfil();await pobierzKarty();await odswiezAvatarNaglowka();}catch(e){msg.textContent=e.message;}finally{btn.disabled=false;}});
 
 const avatarUrls=new Map();
 function avatarURL(uid){
@@ -1306,32 +1287,6 @@ el('pushEnable').onclick=()=>pushAction(pushEnable);
 el('pushSave').onclick=()=>pushAction(async()=>{await pushSave();el('pushMsg').textContent='Ustawienia zapisane.';});
 el('pushDisable').onclick=()=>pushAction(async()=>{await pushOff();el('pushMsg').textContent='Powiadomienia wyłączone na tym urządzeniu.';});
 
-let ekBusy=false, ekData=null, ekUpdated=null;
-function rysujEkstraklase(){
- if(!ekData)return;
- const favorite=playerCards.get(user?.id)?.favorite_team;
- const num=v=>Number.isFinite(Number(v))?String(Number(v)):'—';
- const rows=ekData.map(t=>{
-  const pos=Number(t.position),zone=pos===1?'ekFirst':pos<=4?'ekEurope':pos>=16?'ekDown':'';
-  const form=(Array.isArray(t.form)?t.form:[]).filter(v=>['Z','R','P'].includes(v)).map(v=>`<span class="ek${v}" title="${{Z:'Zwycięstwo',R:'Remis',P:'Porażka'}[v]}">${v}</span>`).join('');
-  const adj=Number(t.points_adjustment)||0;
-  return `<tr class="${favorite===t.team?'ekFavorite':''}"><td class="ekPos ${zone}">${num(pos)}</td><td class="ekClub">${herb(t.team,true)}${escapeHTML(t.team)}${favorite===t.team?' <span class="small">(ulubiony)</span>':''}</td>${[t.played,t.wins,t.draws,t.losses,t.goals_for,t.goals_against,t.goal_difference].map(v=>`<td>${num(v)}</td>`).join('')}<td class="ekPoints" title="${escapeHTML(adj?'Korekta: '+adj+' • '+(t.adjustment_reason||''):'Punkty')}">${num(t.total_points)}${adj?'*':''}</td><td><div class="ekForm">${form||'—'}</div></td></tr>`;
- }).join('');
- el('ekLista').innerHTML=rows?`<table class="ekTable" aria-label="Klasyfikacja Ekstraklasy"><thead><tr>${['#','Klub','M','Z','R','P','B+','B−','BB','Pkt','Forma'].map(v=>`<th scope="col">${v}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`:'Brak danych tabeli.';
-}
-async function pokazEkstraklase(){
- if(ekBusy||!user)return;
- const status=el('ekStatus'),btn=el('ekRefresh');
- if(!navigator.onLine){status.textContent=ekData?'Offline – ostatnio pobrana tabela: '+ekUpdated:'Offline – tabela jeszcze nie została pobrana.';rysujEkstraklase();return;}
- ekBusy=true;btn.disabled=true;status.textContent='Pobieranie tabeli...';
- try{
-  const {data,error}=await sb.from('scorezone_ekstraklasa_table').select('position,team,played,wins,draws,losses,goals_for,goals_against,goal_difference,total_points,points_adjustment,adjustment_reason,form').order('position',{ascending:true});
-  if(error)throw error;
-  ekData=data||[];ekUpdated=new Date().toLocaleString('pl-PL',{timeZone:'Europe/Warsaw'});rysujEkstraklase();
-  status.textContent='Aktualizacja: '+ekUpdated+(ekData.length!==18?' • Uwaga: liczba klubów: '+ekData.length:'')+(ekData.some(t=>Number(t.points_adjustment))?' • * korekta punktowa':'');
- }catch(e){status.textContent='Nie udało się pobrać tabeli: '+e.message+(ekData?' • Ostatnie dane: '+ekUpdated:'');}
- finally{ekBusy=false;btn.disabled=false;}
-}
 // Centrum meczowe – odczyt wyłącznie z Supabase.
 let mcManual=null, mcDraft=null, mcSaving=false;
 let mcId=null, mcTab='overview', mcData=null, mcReq=0;
@@ -1438,7 +1393,3 @@ start();
 </aside>
 </body>
 </html>
-
-
-
-
