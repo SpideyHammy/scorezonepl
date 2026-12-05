@@ -1,3 +1,8 @@
+
+
+
+
+
 <!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -247,7 +252,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 
   </section><div class="card"><h3>Powiadomienia push</h3><p class="small">Na iPhonie dodaj stronę do ekranu początkowego. Powiadomienia są dobrowolne.</p><label style="display:block;padding:8px"><input type="checkbox" id="push_reminder_24h" checked disabled> 24 godziny przed meczem</label><label style="display:block;padding:8px"><input type="checkbox" id="push_reminder_1h" checked disabled> Godzinę przed meczem</label><label style="display:block;padding:8px"><input type="checkbox" id="push_points_notification" checked disabled> Zdobyte punkty</label><label style="display:block;padding:8px"><input type="checkbox" id="push_new_round" checked disabled> Nowa kolejka</label><label style="display:block;padding:8px"><input type="checkbox" id="push_announcements" checked disabled> Ogłoszenia</label><label style="display:block;padding:8px"><input type="checkbox" id="push_schedule_changes" checked disabled> Zmiany terminów</label><button class="btnGreen" id="pushEnable" disabled>Włącz na tym urządzeniu</button><button class="btnDark" id="pushSave" disabled>Zapisz ustawienia</button> <button class="btnDark" id="pushDisable" disabled>Wyłącz na tym urządzeniu</button><p class="small" id="pushMsg" role="status"></p></div></dialog>
 <dialog id="playerDialog"><form method="dialog"><button class="btnDark">Zamknij</button></form><div id="playerDetails"></div></dialog>
-<dialog id="matchDialog" aria-label="Centrum meczowe"><div class="ekHead"><form method="dialog"><button class="btnDark">Zamknij</button></form><button class="btnDark" onclick="mcLoad(true)">Odśwież dane</button></div><div id="mcHeader"></div><p id="mcNotice" class="small" role="status"></p><nav class="tabs" id="mcTabs"><button data-tab="overview">Przegląd</button><button data-tab="stats">Statystyki</button><button data-tab="lineups">Składy</button><button data-tab="h2h">H2H</button></nav><section id="mcBody"></section></dialog>
+<dialog id="matchDialog" aria-label="Centrum meczowe"><div class="ekHead"><form method="dialog"><button class="btnDark">Zamknij</button></form><button class="btnDark" onclick="mcLoad(true)">Odśwież dane</button></div><div id="mcHeader"></div><button id="mcEditBtn" class="btnGreen hidden" onclick="mcEdit()">Edytuj centrum meczowe</button><section id="mcEditor" class="hidden"></section><p id="mcNotice" class="small" role="status"></p><nav class="tabs" id="mcTabs"><button data-tab="overview">Przegląd</button><button data-tab="stats">Statystyki</button><button data-tab="lineups">Składy</button><button data-tab="h2h">H2H</button></nav><section id="mcBody"></section></dialog>
 <dialog id="supportDialog" aria-labelledby="supportTitle">
  <div class="supportHead"><h2 id="supportTitle">Wesprzyj ScoreZone+</h2><button class="btnDark" id="supportClose" type="button" aria-label="Zamknij">×</button></div>
  <img class="supportImage" src="wesprzyj.png" alt="Dwa chomiki budowlańcy w kaskach ScoreZone+">
@@ -1328,6 +1333,7 @@ async function pokazEkstraklase(){
  finally{ekBusy=false;btn.disabled=false;}
 }
 // Centrum meczowe – odczyt wyłącznie z Supabase.
+let mcManual=null, mcDraft=null, mcSaving=false;
 let mcId=null, mcTab='overview', mcData=null, mcReq=0;
 const mcCache=new Map();
 const mcEsc=escapeHTML;
@@ -1337,9 +1343,9 @@ function mcButton(id){return `<button type="button" class="mcOpen" data-match-ce
 document.addEventListener('click',e=>{const b=e.target.closest('[data-match-center]');if(b)mcOpen(b.dataset.matchCenter);});
 async function mcOpen(id){
  if(!user||(siteSettings?.maintenance_mode&&!czyAdmin))return;
- mcId=String(id);mcTab='overview';mcData=mcCache.get(mcId)?.data||null;
+ mcManual=null;mcDraft=null;el('mcEditor').classList.add('hidden');mcId=String(id);mcTab='overview';mcData=mcCache.get(mcId)?.data||null;mcManual=mcCache.get(mcId)?.manual||null;
  if(!el('matchDialog').open)el('matchDialog').showModal();
- mcRender();await mcLoad(false);
+ mcRender();await mcLoad(true);
 }
 async function mcLoad(force){
  const id=mcId, m=mcMatch(), req=++mcReq;
@@ -1349,11 +1355,16 @@ async function mcLoad(force){
  if(!force&&cached&&Date.now()-cached.time<60000){el('mcNotice').textContent='Dane z pamięci sesji.';return;}
  el('mcNotice').textContent='Pobieranie danych…';
  try{
+ const manualRequest=sb.from('scorezone_match_manual').select('events,lineups,statistics,home_score,away_score,match_minute,updated_at').eq('match_id',id).maybeSingle();
  const {data,error}=await sb.from('scorezone_match_details').select('external_id,events,statistics,lineups,venue,referee,forecast,match_state,details_fetched_at,lineups_fetched_at').eq('match_id',id).maybeSingle();
+ const manualResult=await manualRequest;
  if(error)throw error;
+ if(manualResult.error)throw manualResult.error;
  if(req!==mcReq||id!==mcId||!el('matchDialog').open)return;
  mcData=data&&String(data.external_id).replace(/^hl-/,'')===String(m.external_id).replace(/^hl-/,'')?data:null;
- mcCache.set(id,{data:mcData,time:Date.now()});
+ mcManual=manualResult.data;
+ if(mcManual){mcData={...(mcData||{})};for(const k of ['events','lineups','statistics'])if(mcManual[k]!=null)mcData[k]=mcManual[k];}
+ mcCache.set(id,{data:mcData,manual:mcManual,time:Date.now()});
  el('mcNotice').textContent=mcData?'Szczegóły: '+(mcData.details_fetched_at?dataPL(mcData.details_fetched_at):'brak daty')+' • dane mogą być opóźnione.':'Szczegóły nie zostały jeszcze pobrane.';
  mcRender();
  }catch(e){if(req===mcReq)el('mcNotice').textContent='Nie udało się odczytać danych: '+e.message;}
@@ -1362,7 +1373,8 @@ function mcSelect(tab){mcTab=tab;mcRender();}
 function mcScore(m){return m.home_score!=null&&m.away_score!=null?`${mcEsc(m.home_score)} : ${mcEsc(m.away_score)}`:'– : –';}
 function mcRender(){
  const m=mcMatch();if(!m)return;
- el('mcHeader').innerHTML=`<div class="small">Ekstraklasa • Kolejka ${numerKolejki(m)??'—'}</div><div class="mecz"><b>${herb(m.home_team)}${mcEsc(m.home_team)}</b><strong class="mcScore">${mcScore(m)}</strong><b>${herb(m.away_team)}${mcEsc(m.away_team)}</b></div><div class="status">${mcEsc(({finished:'Zakończony',live:'W trakcie',scheduled:'Zaplanowany',postponed:'Przełożony',cancelled:'Odwołany'})[m.status]||m.status)} • ${mcEsc(terminMeczu(m))}</div>`;
+ el('mcEditBtn').classList.toggle('hidden',!czyAdmin);
+ el('mcHeader').innerHTML=`<div class="small">Ekstraklasa • Kolejka ${numerKolejki(m)??'—'}</div><div class="mecz"><b>${herb(m.home_team)}${mcEsc(m.home_team)}</b><strong class="mcScore">${m.status!=='finished'&&mcManual?.home_score!=null&&mcManual?.away_score!=null?mcEsc(mcManual.home_score)+' : '+mcEsc(mcManual.away_score):mcScore(m)}</strong><b>${herb(m.away_team)}${mcEsc(m.away_team)}</b></div><div class="status">${mcEsc(({finished:'Zakończony',live:'W trakcie',scheduled:'Zaplanowany',postponed:'Przełożony',cancelled:'Odwołany'})[m.status]||m.status)} • ${mcEsc(terminMeczu(m))}${m.status!=='finished'&&mcManual?.match_minute?' • minuta '+mcEsc(mcManual.match_minute):''}</div>`;
  for(const b of el('mcTabs').querySelectorAll('button')){b.classList.toggle('active',b.dataset.tab===mcTab);b.setAttribute('aria-pressed',String(b.dataset.tab===mcTab));}
  el('mcBody').innerHTML=({overview:mcOverview,stats:mcStats,lineups:mcLineups,h2h:mcHistory})[mcTab](m);
 }
@@ -1397,8 +1409,25 @@ function mcHistory(m){
  return '<h3>Bezpośrednie spotkania</h3>'+(past.filter(pair).slice(0,5).map(row).join('')||'<p class="small">Brak wcześniejszych spotkań w bazie.</p>')+[m.home_team,m.away_team].map(t=>{const list=past.filter(x=>x.home_team===t||x.away_team===t).slice(0,5);const form=list.slice().reverse().map(x=>{const h=x.home_team===t?x.home_score:x.away_score,a=x.home_team===t?x.away_score:x.home_score;return h>a?'Z':h<a?'P':'R';});return `<h3>Forma: ${mcEsc(t)}</h3><div class="ekForm">${form.map(v=>`<span class="ek${v}">${v}</span>`).join('')}</div>${list.map(row).join('')||'<p class="small">Brak danych.</p>'}`;}).join('')+'<p class="small">Historia wyłącznie z meczów zapisanych w ScoreZone+, przed datą wybranego spotkania.</p>';
 }
 el('mcTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)mcSelect(b.dataset.tab);});
-el('matchDialog').addEventListener('close',()=>{mcReq++;mcId=null;});
-setInterval(()=>{if(el('matchDialog').open&&navigator.onLine&&mcMatch()?.status!=='finished')mcLoad(false);},60000);
+el('matchDialog').addEventListener('close',()=>{mcReq++;mcId=null;mcDraft=null;});
+setInterval(()=>{if(el('matchDialog').open&&navigator.onLine&&!mcDraft)mcLoad(false);},60000);
+
+
+const mcTypes={'Goal':'⚽ Bramka','Yellow Card':'🟨 Żółta kartka','Red Card':'🟥 Czerwona kartka','Substitution':'🔄 Zmiana','Own Goal':'⚽ Bramka samobójcza','Penalty Goal':'⚽ Bramka z karnego'};
+function mcEdit(){if(!czyAdmin||!mcMatch()||mcSaving)return;mcDraft=JSON.parse(JSON.stringify(mcData||{}));mcDraft.events=Array.isArray(mcDraft.events)?mcDraft.events:[];mcDraft.lineups=mcDraft.lineups||{};mcEditDraw();}
+function mcEditDraw(){const m=mcMatch(),h=el('mcEditor');if(!mcDraft||!m)return;h.classList.remove('hidden');h.innerHTML=`<div class="card"><h3>Ręczna edycja</h3><p class="small">Zapis danej sekcji zastępuje jej dane API do czasu przywrócenia. Pozostałe sekcje nadal synchronizują się automatycznie.</p><button class="btnDark" onclick="mcEditClose()">Zamknij edytor</button><h4>Wydarzenia</h4><select id="meTeam" class="inputTxt"><option value="homeTeam">${mcEsc(m.home_team)}</option><option value="awayTeam">${mcEsc(m.away_team)}</option></select><select id="meType" class="inputTxt">${Object.entries(mcTypes).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><input id="meTime" class="inputTxt" placeholder="Minuta, np. 45+2"><input id="mePlayer" class="inputTxt" placeholder="Zawodnik (przy zmianie: schodzący)"><input id="meAssist" class="inputTxt" placeholder="Asysta (opcjonalnie)"><input id="meSub" class="inputTxt" placeholder="Zawodnik wchodzący (zmiana)"><button class="btnGreen" onclick="mcEventSave()">Dodaj wydarzenie</button><div id="meEvents"></div><button class="btnGreen" onclick="mcSave({events:mcDraft.events})">Zapisz wydarzenia</button><button class="btnDark" onclick="mcSave({events:null})">Przywróć wydarzenia API</button><h4>Składy</h4><select id="meSide" class="inputTxt" onchange="mcLineEdit()"><option value="homeTeam">${mcEsc(m.home_team)}</option><option value="awayTeam">${mcEsc(m.away_team)}</option></select><div id="meLine"></div><button class="btnGreen" onclick="mcLineSave()">Zapisz skład drużyny</button><button class="btnDark" onclick="mcSave({lineups:null})">Przywróć oba składy API</button><h4>Wynik i minuta na żywo</h4><input id="meHome" class="inputTxt" type="number" min="0" max="30" placeholder="Gospodarze" value="${mcEsc(mcManual?.home_score??m.home_score??'')}"><input id="meAway" class="inputTxt" type="number" min="0" max="30" placeholder="Goście" value="${mcEsc(mcManual?.away_score??m.away_score??'')}"><input id="meMinute" class="inputTxt" placeholder="Minuta" value="${mcEsc(mcManual?.match_minute??'')}"><button class="btnGreen" onclick="mcLiveSave()">Zapisz wynik na żywo</button><button class="btnDark" onclick="mcSave({home_score:null,away_score:null,match_minute:null})">Przywróć wynik API</button><h4>Statystyki</h4><div id="meStats"></div><button class="btnGreen" onclick="mcStatsSave()">Zapisz statystyki</button><button class="btnDark" onclick="mcSave({statistics:null})">Przywróć statystyki API</button><p id="meStatus" role="status" class="small"></p></div>`;mcEventDraw();mcLineEdit();mcStatsEdit();}
+let mcEventIndex=-1;
+function mcEventDraw(){mcEventIndex=-1;el('meEvents').innerHTML=mcDraft.events.map((e,i)=>`<div class="row"><span>${mcEsc(e.time)}′ ${mcEsc(mcTypes[e.type]||e.type)} ${mcEsc(e.player)} ${mcEsc(e.assist||'')} ${mcEsc(e.substituted||'')}</span><button class="btnDark" onclick="mcEventEdit(${i})">Edytuj</button><button class="btnRed" onclick="mcDraft.events.splice(${i},1);mcEventDraw()">Usuń</button></div>`).join('');}
+function mcEventEdit(i){const e=mcDraft.events[i];if(!e)return;mcEventIndex=i;el('meTeam').value=e.team?.name===mcMatch().away_team?'awayTeam':'homeTeam';el('meType').value=e.type;el('meTime').value=e.time;el('mePlayer').value=e.player||'';el('meAssist').value=e.assist||'';el('meSub').value=e.substituted||'';}
+function mcValidMinute(v){return /^\d{1,3}(\+\d{1,2})?$/.test(v)&&Number(v.split('+')[0])<=120;}
+function mcEventSave(){const m=mcMatch(),side=el('meTeam').value,type=el('meType').value,time=el('meTime').value.trim(),player=el('mePlayer').value.trim(),assist=el('meAssist').value.trim(),sub=el('meSub').value.trim();if(!mcValidMinute(time)||!player||!mcTypes[type]||(type==='Substitution'&&!sub)){alert('Uzupełnij poprawną minutę i zawodników.');return;}const e={team:{name:side==='homeTeam'?m.home_team:m.away_team,id:mcDraft.lineups?.[side]?.id},type,time,player,assist:/goal/i.test(type)?assist||null:null,substituted:type==='Substitution'?sub:null};if(mcEventIndex<0)mcDraft.events.push(e);else mcDraft.events[mcEventIndex]=e;mcEventDraw();for(const id of ['meTime','mePlayer','meAssist','meSub'])el(id).value='';}
+function mcLineEdit(){const t=mcDraft.lineups[el('meSide').value]||{},fmt=a=>(a||[]).map(p=>`${p.number??''}; ${p.name||''}`).join('\n');el('meLine').innerHTML=`<label>Formacja (np. 4-3-3)</label><input id="meFormation" class="inputTxt" value="${mcEsc(t.formation||'4-3-3')}"><label>11 zawodników: numer; nazwisko. Od bramkarza, kolejno obrona, pomoc, atak.</label><textarea id="meStarting" class="inputTxt" rows="12">${mcEsc(fmt((t.initialLineup||[]).flat()))}</textarea><label>Rezerwowi: numer; nazwisko</label><textarea id="meBench" class="inputTxt" rows="6">${mcEsc(fmt(t.substitutes))}</textarea>`;}
+function mcLineSave(){try{const side=el('meSide').value,f=el('meFormation').value.trim(),parts=f.split('-').map(Number);if(!/^\d(-\d){1,4}$/.test(f)||parts.some(n=>n<1||n>5)||parts.reduce((a,b)=>a+b,0)!==10)throw Error('Formacja musi zawierać 10 graczy z pola.');const parse=id=>el(id).value.split('\n').filter(x=>x.trim()).map(x=>{const match=x.match(/^\s*(\d{1,2})\s*;\s*(.+)$/);if(!match||Number(match[1])<1)throw Error('Wpisz numer; nazwisko w każdej linii.');return {number:Number(match[1]),name:match[2].trim()};});const a=parse('meStarting'),b=parse('meBench');if(a.length!==11||new Set([...a,...b].map(p=>p.number)).size!==a.length+b.length)throw Error('Wymaganych 11 graczy i niepowtarzalne numery.');let offset=0;const rows=[1,...parts].map(n=>{const r=a.slice(offset,offset+n);offset+=n;return r;});mcDraft.lineups[side]={...mcDraft.lineups[side],name:side==='homeTeam'?mcMatch().home_team:mcMatch().away_team,formation:f,initialLineup:rows,substitutes:b};mcSave({lineups:mcDraft.lineups});}catch(e){alert(e.message);}}
+function mcLiveSave(){const h=el('meHome').value,a=el('meAway').value,t=el('meMinute').value.trim(),m=mcMatch();if(!m||m.status==='finished'||Date.parse(m.starts_at)>Date.now()||!['scheduled','live'].includes(m.status)||!h||!a||![h,a].every(x=>Number.isInteger(Number(x))&&Number(x)>=0&&Number(x)<=30)||!mcValidMinute(t)){alert('Wynik na żywo wymaga rozpoczętego meczu, poprawnego wyniku i minuty.');return;}mcSave({home_score:Number(h),away_score:Number(a),match_minute:t});}
+function mcStatsEdit(){const m=mcMatch(),s=mcDraft.statistics||[];el('meStats').innerHTML=Object.entries(mcStatNames).map(([k,label],i)=>`<label>${label}</label><div class="mecz">${[m.home_team,m.away_team].map((n,j)=>{const v=s.find(x=>x.team?.name===n||x.team?.id!=null&&x.team.id===mcDraft.lineups?.[j?'awayTeam':'homeTeam']?.id)?.statistics?.find(x=>x.displayName===k)?.value;return `<input class="inputTxt" type="number" min="0" step="any" id="ms${i}_${j}" placeholder="${mcEsc(n)}" value="${mcEsc(v==null?'':['Possession','Shots accuracy'].includes(k)&&v<=1?v*100:v)}">`;}).join('')}</div>`).join('');}
+function mcStatsSave(){const m=mcMatch();try{const data=[m.home_team,m.away_team].map((name,j)=>({team:{name},statistics:Object.keys(mcStatNames).flatMap((k,i)=>{const raw=el(`ms${i}_${j}`).value;if(raw==='')return [];const v=Number(raw),pct=['Possession','Shots accuracy'].includes(k);if(!Number.isFinite(v)||v<0||(pct&&v>100))throw Error('Nieprawidłowa statystyka');return [{displayName:k,value:pct?v/100:v}];})}));mcSave({statistics:data});}catch(e){alert(e.message);}}
+function mcEditClose(){mcDraft=null;el('mcEditor').classList.add('hidden');}
+async function mcSave(patch){if(!czyAdmin||mcSaving||!mcId||!navigator.onLine)return;const id=mcId;mcSaving=true;try{const {error}=await sb.from('scorezone_match_manual').upsert({match_id:id,...patch},{onConflict:'match_id',defaultToNull:false});if(error)throw error;mcCache.delete(id);if(mcId===id){mcEditClose();await mcLoad(true);el('mcNotice').textContent+=' • Zapisano ręczną zmianę.';}}catch(e){if(mcId===id)el('meStatus').textContent='Błąd zapisu: '+e.message;}finally{mcSaving=false;}}
 
 start();
 </script>
@@ -1409,3 +1438,7 @@ start();
 </aside>
 </body>
 </html>
+
+
+
+
