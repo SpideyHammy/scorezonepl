@@ -104,6 +104,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 #adminDialog{width:min(650px,94vw);max-height:90vh;overflow:auto;background:#1e1e1e;color:white;border:1px solid #444;border-radius:14px;padding:18px}#adminDialog::backdrop{background:#000b}#adminDialog details{margin:12px 0;padding:12px;background:#292929;border-radius:10px}#adminDialog summary{cursor:pointer;font-weight:bold;color:#22ff88;margin-bottom:10px}#adminDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}#adminDialog textarea{min-height:75px}
 .teamCrest{display:block;width:64px;height:64px;object-fit:contain;margin:0 auto 8px}.clubMini{width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:5px}.countdownSZ{text-align:center;color:#22ff88;font-weight:bold;font-variant-numeric:tabular-nums;margin:10px 0}.countdownSZ small{display:block;color:#aaa;font-weight:normal}.reminderSZ{border-left:3px solid #22ff88}
 .ekScroll{overflow-x:auto;border-radius:10px;max-width:100%}.ekTable{border-collapse:separate;border-spacing:0;width:100%;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}.ekTable th,.ekTable td{padding:9px 6px;text-align:center;border-bottom:1px solid #333}.ekTable th{color:#aaa;background:#252525}.ekTable .ekClub{text-align:left;white-space:normal;min-width:145px}.ekTable .ekClub img{width:22px;height:22px}.ekTable .ekPos{border-left:4px solid #555}.ekTable .ekFirst{border-left-color:#22ff88}.ekTable .ekEurope{border-left-color:#3b82f6}.ekTable .ekDown{border-left-color:#ef4444}.ekTable .ekFavorite td{background:#18382a;border-top:1px solid #22ff88;border-bottom:1px solid #22ff88}.ekTable .ekPoints{color:#22ff88;font-weight:bold}.ekForm{display:flex;gap:3px;justify-content:center}.ekForm span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;color:white;font-weight:bold}.ekZ{background:#15803d}.ekR{background:#666}.ekP{background:#b91c1c}.ekLegend{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.ekLegend span{border-left:4px solid;padding-left:6px}.ekHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#matchDialog{width:min(680px,95vw);max-height:90vh;overflow:auto;background:#1e1e1e;color:white;border:1px solid #444;border-radius:16px;padding:16px}#matchDialog::backdrop{background:#000b}.mcOpen{width:100%;margin:12px 0;padding:10px;border:1px solid #22ff88;background:#18382a;color:#22ff88;border-radius:9px;font-weight:bold;cursor:pointer}.mcScore{font-size:25px;white-space:nowrap}.mcEvent{display:flex;gap:15px;padding:12px 0;border-bottom:1px solid #444}.mcEvent>strong{color:#22ff88;min-width:40px}.mcStat{margin:14px 0}.mcStat>div:first-child{display:flex;justify-content:space-between;gap:8px;text-align:center}.mcBar{height:7px;background:#777;border-radius:6px;overflow:hidden;margin-top:6px}.mcBar i{display:block;height:100%;background:#22ff88}.mcPitch{background:repeating-linear-gradient(#17683b 0 48px,#1b7542 48px 96px);border:2px solid #ffffff99;border-radius:8px;padding:12px 4px;display:flex;flex-direction:column;gap:18px}.mcPitchRow{display:flex;justify-content:space-evenly;gap:3px}.mcPlayer{flex:1;min-width:0;text-align:center;font-size:11px;overflow-wrap:anywhere}.mcPlayer b{display:grid;place-items:center;background:#22ff88;color:#111;border-radius:50%;width:30px;height:30px;margin:0 auto 5px}.mcReserve{padding:7px;border-bottom:1px solid #333}.mcHistoryRow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;text-align:center;padding:10px 0;border-bottom:1px solid #444}.mcHistoryRow small{grid-column:1/-1;color:#aaa}.mcHistoryRow b{color:#22ff88}#mcTabs button{min-width:40%}
 </style>
 </head>
 <body>
@@ -246,6 +247,7 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 
   </section><div class="card"><h3>Powiadomienia push</h3><p class="small">Na iPhonie dodaj stronę do ekranu początkowego. Powiadomienia są dobrowolne.</p><label style="display:block;padding:8px"><input type="checkbox" id="push_reminder_24h" checked disabled> 24 godziny przed meczem</label><label style="display:block;padding:8px"><input type="checkbox" id="push_reminder_1h" checked disabled> Godzinę przed meczem</label><label style="display:block;padding:8px"><input type="checkbox" id="push_points_notification" checked disabled> Zdobyte punkty</label><label style="display:block;padding:8px"><input type="checkbox" id="push_new_round" checked disabled> Nowa kolejka</label><label style="display:block;padding:8px"><input type="checkbox" id="push_announcements" checked disabled> Ogłoszenia</label><label style="display:block;padding:8px"><input type="checkbox" id="push_schedule_changes" checked disabled> Zmiany terminów</label><button class="btnGreen" id="pushEnable" disabled>Włącz na tym urządzeniu</button><button class="btnDark" id="pushSave" disabled>Zapisz ustawienia</button> <button class="btnDark" id="pushDisable" disabled>Wyłącz na tym urządzeniu</button><p class="small" id="pushMsg" role="status"></p></div></dialog>
 <dialog id="playerDialog"><form method="dialog"><button class="btnDark">Zamknij</button></form><div id="playerDetails"></div></dialog>
+<dialog id="matchDialog" aria-label="Centrum meczowe"><div class="ekHead"><form method="dialog"><button class="btnDark">Zamknij</button></form><button class="btnDark" onclick="mcLoad(true)">Odśwież dane</button></div><div id="mcHeader"></div><p id="mcNotice" class="small" role="status"></p><nav class="tabs" id="mcTabs"><button data-tab="overview">Przegląd</button><button data-tab="stats">Statystyki</button><button data-tab="lineups">Składy</button><button data-tab="h2h">H2H</button></nav><section id="mcBody"></section></dialog>
 <dialog id="supportDialog" aria-labelledby="supportTitle">
  <div class="supportHead"><h2 id="supportTitle">Wesprzyj ScoreZone+</h2><button class="btnDark" id="supportClose" type="button" aria-label="Zamknij">×</button></div>
  <img class="supportImage" src="wesprzyj.png" alt="Dwa chomiki budowlańcy w kaskach ScoreZone+">
@@ -721,7 +723,8 @@ function rysujMecze(){
     ${typowanie}
     <div class="status">${statusTypu}</div>
      ${["live","finished"].includes(m.status)?`<div class="communityBox"><button class="btnDark" onclick="pokazSpolecznosc('${escapeHTML(id)}')">Typy społeczności</button><div id="community${escapeHTML(id)}" aria-live="polite"></div></div>`:""}
-     ${adminHTML}
+     ${mcButton(id)}
+      ${adminHTML}
     </article>`;
  }).join("");
 }
@@ -1008,7 +1011,8 @@ async function pokazMoje(){
     ${odliczanieHTML(m)}
      <div class="status">Twój typ: <b>${escapeHTML(nazwaTypu(typ,m))}</b></div>
     ${koniec?`<div class="status">Wynik: ${m.home_score}:${m.away_score} • ${pkt?'<span class="pkt">+1 pkt</span>':'0 pkt'}</div>`:""}
-    ${!koniec&&moznaObstawiac(m)?'<div class="status">Możesz jeszcze zmienić typ w zakładce Mecze.</div>':""}
+    ${mcButton(m.id)}
+     ${!koniec&&moznaObstawiac(m)?'<div class="status">Możesz jeszcze zmienić typ w zakładce Mecze.</div>':""}
    </div>`;
  }).join("");
 }
@@ -1197,7 +1201,7 @@ async function pobierzUstawienia(){
  el("announcementTitle").textContent=data.announcement_title;
  el("announcementText").textContent=data.announcement_message;
  el("profileOpen").disabled=paused;
- if(paused){for(const id of ["ownDialog","playerDialog"])if(el(id).open)el(id).close();}
+ if(paused){for(const id of ["ownDialog","playerDialog","matchDialog"])if(el(id).open)el(id).close();}
  return true;
  }catch(e){komunikat("Nie udało się pobrać ustawień: "+e.message);return false;}
 }
@@ -1323,6 +1327,78 @@ async function pokazEkstraklase(){
  }catch(e){status.textContent='Nie udało się pobrać tabeli: '+e.message+(ekData?' • Ostatnie dane: '+ekUpdated:'');}
  finally{ekBusy=false;btn.disabled=false;}
 }
+// Centrum meczowe – odczyt wyłącznie z Supabase.
+let mcId=null, mcTab='overview', mcData=null, mcReq=0;
+const mcCache=new Map();
+const mcEsc=escapeHTML;
+const mcEmpty='Brak dostępnych danych.';
+function mcMatch(){return meczeCache.find(m=>String(m.id)===mcId);}
+function mcButton(id){return `<button type="button" class="mcOpen" data-match-center="${mcEsc(id)}">Centrum meczowe ›</button>`;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-match-center]');if(b)mcOpen(b.dataset.matchCenter);});
+async function mcOpen(id){
+ if(!user||(siteSettings?.maintenance_mode&&!czyAdmin))return;
+ mcId=String(id);mcTab='overview';mcData=mcCache.get(mcId)?.data||null;
+ if(!el('matchDialog').open)el('matchDialog').showModal();
+ mcRender();await mcLoad(false);
+}
+async function mcLoad(force){
+ const id=mcId, m=mcMatch(), req=++mcReq;
+ if(!m||!el('matchDialog').open)return;
+ const cached=mcCache.get(id);
+ if(!navigator.onLine){el('mcNotice').textContent='Offline – dane z pamięci bieżącej sesji.';return;}
+ if(!force&&cached&&Date.now()-cached.time<60000){el('mcNotice').textContent='Dane z pamięci sesji.';return;}
+ el('mcNotice').textContent='Pobieranie danych…';
+ try{
+ const {data,error}=await sb.from('scorezone_match_details').select('external_id,events,statistics,lineups,venue,referee,forecast,match_state,details_fetched_at,lineups_fetched_at').eq('match_id',id).maybeSingle();
+ if(error)throw error;
+ if(req!==mcReq||id!==mcId||!el('matchDialog').open)return;
+ mcData=data&&String(data.external_id).replace(/^hl-/,'')===String(m.external_id).replace(/^hl-/,'')?data:null;
+ mcCache.set(id,{data:mcData,time:Date.now()});
+ el('mcNotice').textContent=mcData?'Szczegóły: '+(mcData.details_fetched_at?dataPL(mcData.details_fetched_at):'brak daty')+' • dane mogą być opóźnione.':'Szczegóły nie zostały jeszcze pobrane.';
+ mcRender();
+ }catch(e){if(req===mcReq)el('mcNotice').textContent='Nie udało się odczytać danych: '+e.message;}
+}
+function mcSelect(tab){mcTab=tab;mcRender();}
+function mcScore(m){return m.home_score!=null&&m.away_score!=null?`${mcEsc(m.home_score)} : ${mcEsc(m.away_score)}`:'– : –';}
+function mcRender(){
+ const m=mcMatch();if(!m)return;
+ el('mcHeader').innerHTML=`<div class="small">Ekstraklasa • Kolejka ${numerKolejki(m)??'—'}</div><div class="mecz"><b>${herb(m.home_team)}${mcEsc(m.home_team)}</b><strong class="mcScore">${mcScore(m)}</strong><b>${herb(m.away_team)}${mcEsc(m.away_team)}</b></div><div class="status">${mcEsc(({finished:'Zakończony',live:'W trakcie',scheduled:'Zaplanowany',postponed:'Przełożony',cancelled:'Odwołany'})[m.status]||m.status)} • ${mcEsc(terminMeczu(m))}</div>`;
+ for(const b of el('mcTabs').querySelectorAll('button')){b.classList.toggle('active',b.dataset.tab===mcTab);b.setAttribute('aria-pressed',String(b.dataset.tab===mcTab));}
+ el('mcBody').innerHTML=({overview:mcOverview,stats:mcStats,lineups:mcLineups,h2h:mcHistory})[mcTab](m);
+}
+function mcOverview(m){
+ const d=mcData||{}, typ=mojeTypy[m.id];
+ const events=(Array.isArray(d.events)?d.events:[]).filter(e=>/goal|card|substitution/i.test(e.type||'')).slice().sort((a,b)=>mcMinute(a.time)-mcMinute(b.time));
+ const labels={'Goal':'Bramka','Yellow Card':'Żółta kartka','Red Card':'Czerwona kartka','Substitution':'Zmiana','Own Goal':'Bramka samobójcza','Penalty Goal':'Bramka z karnego'};
+ const rows=events.map(e=>`<div class="mcEvent"><strong>${mcEsc(e.time)}′</strong><div><b>${mcEsc(labels[e.type]||e.type)}</b><div>${mcEsc(e.player||'—')}${e.substituted?' / '+mcEsc(e.substituted):''}</div>${e.assist?'<div class="small">Asysta: '+mcEsc(e.assist)+'</div>':''}<div class="small">${mcEsc(e.team?.name||'')}</div></div></div>`).join('');
+ const info=[['Stadion',d.venue?.name],['Miasto',d.venue?.city],['Sędzia',d.referee?.name],['Temperatura',d.forecast?.temperature]];
+ return `<h3>Twój typ</h3><p>${mcEsc(nazwaTypu(typ,m))}${m.status==='finished'&&typ?' • '+punktyZaTyp(typ,wynikTyp(m.home_score,m.away_score))+' pkt':''}</p><h3>Wydarzenia meczowe</h3>${rows||'<p class="small">Brak zapisanych wydarzeń.</p>'}<h3>Informacje o meczu</h3>${info.map(([k,v])=>`<div class="row"><span>${k}</span><span>${mcEsc(v??'—')}</span></div>`).join('')}${['live','finished'].includes(m.status)?'<button class="btnDark" onclick="mcCommunity()">Typy społeczności</button><div id="mcCommunity"></div>':''}`;
+}
+function mcMinute(v){return String(v??'').split('+').reduce((s,n)=>s+(Number(n)||0),0);}
+async function mcCommunity(){const host=el('mcCommunity'),id=mcId;if(!host||!['live','finished'].includes(mcMatch()?.status))return;host.textContent='Ładowanie…';const {data,error}=await sb.rpc('scorezone_community_stats',{p_match_id:id});if(!host.isConnected||id!==mcId)return;const d=data?.[0],n=Number(d?.total_count);host.textContent=error?'Nie udało się pobrać typów.':n?['home_count','draw_count','away_count'].map((k,i)=>['1','X','2'][i]+': '+(100*Number(d[k])/n).toFixed(1)+'%').join(' • ')+' (liczba typów: '+n+')':'Brak typów.';}
+const mcStatNames={'Possession':'Posiadanie piłki','Shots on target':'Strzały celne','Shots off target':'Strzały niecelne','Blocked shots':'Strzały zablokowane','Corners':'Rzuty rożne','Fouls':'Faule','Total passes':'Podania','Successful passes':'Celne podania','Shots accuracy':'Celność strzałów','Offsides':'Spalone','Goalkeeper saves':'Obrony bramkarza','Yellow cards':'Żółte kartki','Red cards':'Czerwone kartki','Big Chances Created':'Duże okazje','Attacks':'Ataki','Free Kicks':'Rzuty wolne','Successful Crosses':'Celne dośrodkowania','Crosses':'Dośrodkowania','Passes Own Half':'Podania na własnej połowie','Passes Opposition Half':'Podania na połowie rywala','Successful Long Passes':'Celne długie podania','Long Passes':'Długie podania','Throw-Ins':'Wrzuty z autu','Key Passes':'Kluczowe podania','Passes Into Final Third':'Podania w tercję ataku','Backward Passes':'Podania do tyłu','Goal Kicks':'Wykopy od bramki','Interceptions':'Przechwyty','Successful Tackles':'Udane odbiory','Tackles':'Odbiory','Clearances':'Wybicia','Successful Aerial Duels':'Wygrane pojedynki powietrzne','Aerial Duels':'Pojedynki powietrzne','Successful Dribbles':'Udane dryblingi','Dribbles':'Dryblingi','Failed passes':'Niecelne podania','Shots within penalty area':'Strzały z pola karnego','Shots outside penalty area':'Strzały spoza pola karnego'};
+function mcStats(m){
+ const stats=Array.isArray(mcData?.statistics)?mcData.statistics:[];
+ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').toLowerCase().trim();
+ const team=(name,side)=>stats.find(s=>norm(s.team?.name)===norm(name)|| (mcData?.lineups?.[side]?.id!=null&&String(s.team?.id)===String(mcData.lineups[side].id)));
+ const map=s=>Object.fromEntries((Array.isArray(s?.statistics)?s.statistics:[]).map(x=>[x.displayName,x.value]));
+ const a=map(team(m.home_team,'homeTeam')),b=map(team(m.away_team,'awayTeam'));
+ const keys=Object.keys(mcStatNames).filter(k=>k in a||k in b);
+ if(!keys.length)return '<p>'+mcEmpty+'</p>';
+ const val=(v,k)=>v==null||!Number.isFinite(Number(v))?null:Number(v)*(['Possession','Shots accuracy'].includes(k)?(Number(v)<=1?100:1):1);
+ return '<h3>Statystyki drużyn</h3>'+keys.map(k=>{const x=val(a[k],k),y=val(b[k],k),pct=['Possession','Shots accuracy'].includes(k),fmt=v=>v==null?'—':v.toLocaleString('pl-PL',{maximumFractionDigits:1})+(pct?'%':'');const total=(x??0)+(y??0),share=total>0&&x!=null&&y!=null?Math.max(0,Math.min(100,x/total*100)):50;return `<div class="mcStat"><div><b>${fmt(x)}</b><span>${mcStatNames[k]}</span><b>${fmt(y)}</b></div>${x!=null&&y!=null&&total>0?`<div class="mcBar"><i style="width:${share}%"></i></div>`:''}</div>`;}).join('');
+}
+function mcLineups(m){return ['homeTeam','awayTeam'].map((side,i)=>{const t=mcData?.lineups?.[side],name=i?m.away_team:m.home_team;const rows=Array.isArray(t?.initialLineup)?t.initialLineup.filter(Array.isArray):[];return `<h3>${mcEsc(name)} ${mcEsc(t?.formation||'')}</h3>${rows.length?'<div class="mcPitch">'+rows.map(r=>'<div class="mcPitchRow">'+r.map(p=>`<div class="mcPlayer"><b>${mcEsc(p.number??'—')}</b><span>${mcEsc(p.name||'—')}</span></div>`).join('')+'</div>').join('')+'</div>':'<p class="small">Skład jeszcze niedostępny.</p>'}<h4>Rezerwowi</h4>${(Array.isArray(t?.substitutes)?t.substitutes:[]).map(p=>`<div class="mcReserve">${mcEsc(p.number??'—')} • ${mcEsc(p.name||'—')}</div>`).join('')||'<p class="small">Brak danych.</p>'}`;}).join('');}
+function mcHistory(m){
+ const before=Date.parse(m.starts_at),past=meczeCache.filter(x=>String(x.id)!==String(m.id)&&x.status==='finished'&&x.home_score!=null&&x.away_score!=null&&Date.parse(x.starts_at)<before).sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at));
+ const pair=x=>(x.home_team===m.home_team&&x.away_team===m.away_team)||(x.home_team===m.away_team&&x.away_team===m.home_team);
+ const row=x=>`<div class="mcHistoryRow"><span>${mcEsc(x.home_team)}</span><b>${mcScore(x)}</b><span>${mcEsc(x.away_team)}</span><small>${mcEsc(dataPL(x.starts_at))}</small></div>`;
+ return '<h3>Bezpośrednie spotkania</h3>'+(past.filter(pair).slice(0,5).map(row).join('')||'<p class="small">Brak wcześniejszych spotkań w bazie.</p>')+[m.home_team,m.away_team].map(t=>{const list=past.filter(x=>x.home_team===t||x.away_team===t).slice(0,5);const form=list.slice().reverse().map(x=>{const h=x.home_team===t?x.home_score:x.away_score,a=x.home_team===t?x.away_score:x.home_score;return h>a?'Z':h<a?'P':'R';});return `<h3>Forma: ${mcEsc(t)}</h3><div class="ekForm">${form.map(v=>`<span class="ek${v}">${v}</span>`).join('')}</div>${list.map(row).join('')||'<p class="small">Brak danych.</p>'}`;}).join('')+'<p class="small">Historia wyłącznie z meczów zapisanych w ScoreZone+, przed datą wybranego spotkania.</p>';
+}
+el('mcTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)mcSelect(b.dataset.tab);});
+el('matchDialog').addEventListener('close',()=>{mcReq++;mcId=null;});
+setInterval(()=>{if(el('matchDialog').open&&navigator.onLine&&mcMatch()?.status!=='finished')mcLoad(false);},60000);
+
 start();
 </script>
 <aside class="contactBox" aria-label="Kontakt i sugestie">
