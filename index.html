@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ScoreZone+ – Logowanie</title>
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#111111">
-<link rel="apple-touch-icon" href="/icon-180.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
@@ -317,34 +315,12 @@ button:disabled{
 
 </form>
 
-<button id="szInstall" class="btn" type="button">Zainstaluj aplikację</button>
-<p id="szInstallInfo" class="note" role="status"></p>
 <p class="note">
  ScoreZone+ • Bezpieczne logowanie i rejestracja
 </p>
 
 </div>
 
-<script>
-(()=>{
- let installPrompt=null;
- const button=document.getElementById('szInstall');
- const info=document.getElementById('szInstallInfo');
- const mode=window.matchMedia('(display-mode: standalone)');
- const installed=()=>mode.matches||navigator.standalone===true;
- function refresh(){button.hidden=installed();info.textContent=installed()?'ScoreZone+ jest otwarty jako aplikacja.':'';}
- window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;refresh();});
- window.addEventListener('appinstalled',()=>{installPrompt=null;button.hidden=true;info.textContent='ScoreZone+ został zainstalowany.';});
- if(mode.addEventListener)mode.addEventListener('change',refresh);
- button.addEventListener('click',async()=>{
-  if(installPrompt){const prompt=installPrompt;installPrompt=null;try{await prompt.prompt();const choice=await prompt.userChoice;info.textContent=choice.outcome==='accepted'?'Zaakceptowano instalację.':'Instalacja anulowana.';}catch{info.textContent='Użyj menu przeglądarki, aby zainstalować aplikację.';}return;}
-  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  info.textContent=ios?'Otwórz stronę w Safari, wybierz Udostępnij → Do ekranu początkowego → Dodaj.':'Otwórz menu przeglądarki i wybierz Zainstaluj aplikację lub Dodaj do ekranu głównego, jeśli opcja jest dostępna.';
- });
- refresh();
- if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('ScoreZone Service Worker:',e));
-})();
-</script>
 <script>
 
 const SUPABASE_URL =
