@@ -2,9 +2,7 @@
 <html lang="pl">
 <head>
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="/icon-180.png">
 <meta charset="UTF-8">
-<link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#111111">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ScoreZone+ - Ekstraklasa</title>
@@ -230,10 +228,10 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 <details><summary>Użytkownicy</summary><button class="btnDark" onclick="pobierzAdminUsers()">Odśwież</button><p id="userCount"></p><input id="userSearch" class="inputTxt" placeholder="Szukaj nicku lub e-maila" oninput="rysujAdminUsers()"><div id="adminUsers"></div></details>
 <details><summary>Historia administratorów</summary><button class="btnDark" onclick="pobierzLogi(false)">Odśwież</button><div id="adminLogs"></div></details>
 <details><summary>Historia synchronizacji</summary><button class="btnDark" onclick="pobierzLogi(true)">Odśwież</button><div id="syncLogs"></div></details>
-</dialog><dialog id="ownDialog"><form method="dialog"><button class="btnDark">Zamknij profil</button></form><div class="card"><h3>Aplikacja ScoreZone+</h3><button id="szInstall" class="btnGreen" type="button">Zainstaluj aplikację</button><p id="szInstallInfo" class="small" role="status"></p></div><section id="tabProfil" ><div class="card"><h3>Mój profil</h3><div id="ownProfile"></div><form id="profileForm" class="hidden"><label for="profileNick">Nick (zmiana raz na 7 dni)</label><input id="profileNick" class="inputTxt" required maxlength="24" minlength="3"><label for="profileAvatar">Avatar</label><select id="profileAvatar" class="inputTxt"></select><div id="avatarPreview"></div><label for="profileTeam">Ulubiony klub</label><select id="profileTeam" class="inputTxt"></select><button class="btnGreen" type="submit">Zapisz profil</button></form><div class="card"><label for="avatarFile">Wgraj własny avatar (JPG, PNG, WebP)</label><p class="small">Widoczny dla zalogowanych graczy. Nie używaj zdjęć zawierających prywatne dane.</p><input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" class="inputTxt"><button id="uploadAvatar" class="btnGreen" type="button">Wgraj zdjęcie</button><button id="deleteAvatar" class="btnDark" type="button">Usuń zdjęcie</button><p id="avatarMsg" role="status" class="small"></p></div><p id="profileMsg" role="status" class="small"></p></div></section>  <section id="tabStatystyki" >
+</dialog><dialog id="ownDialog"><form method="dialog"><button class="btnDark">Zamknij profil</button></form><section id="tabProfil" ><div class="card"><h3>Mój profil</h3><div id="ownProfile"></div><form id="profileForm" class="hidden"><label for="profileNick">Nick (zmiana raz na 7 dni)</label><input id="profileNick" class="inputTxt" required maxlength="24" minlength="3"><label for="profileAvatar">Avatar</label><select id="profileAvatar" class="inputTxt"></select><div id="avatarPreview"></div><label for="profileTeam">Ulubiony klub</label><select id="profileTeam" class="inputTxt"></select><button class="btnGreen" type="submit">Zapisz profil</button></form><div class="card"><label for="avatarFile">Wgraj własny avatar (JPG, PNG, WebP)</label><p class="small">Widoczny dla zalogowanych graczy. Nie używaj zdjęć zawierających prywatne dane.</p><input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" class="inputTxt"><button id="uploadAvatar" class="btnGreen" type="button">Wgraj zdjęcie</button><button id="deleteAvatar" class="btnDark" type="button">Usuń zdjęcie</button><p id="avatarMsg" role="status" class="small"></p></div><p id="profileMsg" role="status" class="small"></p></div></section>  <section id="tabStatystyki" >
     <div class="card"><h3>Moje statystyki</h3><div id="statsList" aria-live="polite"></div></div>
 
-  </section><div class="card"><h3>Powiadomienia push</h3><p class="small">Na iPhonie dodaj stronę do ekranu początkowego. Powiadomienia są dobrowolne.</p><label style="display:block;padding:8px"><input type="checkbox" id="push_reminder_24h" checked disabled> 24 godziny przed meczem</label><label style="display:block;padding:8px"><input type="checkbox" id="push_reminder_1h" checked disabled> Godzinę przed meczem</label><label style="display:block;padding:8px"><input type="checkbox" id="push_points_notification" checked disabled> Zdobyte punkty</label><label style="display:block;padding:8px"><input type="checkbox" id="push_new_round" checked disabled> Nowa kolejka</label><label style="display:block;padding:8px"><input type="checkbox" id="push_announcements" checked disabled> Ogłoszenia</label><label style="display:block;padding:8px"><input type="checkbox" id="push_schedule_changes" checked disabled> Zmiany terminów</label><button class="btnGreen" id="pushEnable" disabled>Włącz na tym urządzeniu</button><button class="btnDark" id="pushSave" disabled>Zapisz ustawienia</button> <button class="btnDark" id="pushDisable" disabled>Wyłącz na tym urządzeniu</button><p class="small" id="pushMsg" role="status"></p></div></dialog>
+  </section></dialog>
 <dialog id="playerDialog"><form method="dialog"><button class="btnDark">Zamknij</button></form><div id="playerDetails"></div></dialog>
 <dialog id="matchDialog" aria-label="Centrum meczowe"><div class="ekHead"><form method="dialog"><button class="btnDark">Zamknij</button></form><button class="btnDark" onclick="mcLoad(true)">Odśwież dane</button></div><div id="mcHeader"></div><button id="mcEditBtn" class="btnGreen hidden" onclick="mcEdit()">Edytuj centrum meczowe</button><section id="mcEditor" class="hidden"></section><p id="mcNotice" class="small" role="status"></p><nav class="tabs" id="mcTabs"><button data-tab="overview">Przegląd</button><button data-tab="stats">Statystyki</button><button data-tab="lineups">Składy</button><button data-tab="h2h">H2H</button></nav><section id="mcBody"></section></dialog>
 <dialog id="supportDialog" aria-labelledby="supportTitle">
@@ -243,26 +241,6 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
  <form method="dialog"><button class="btnGreen" type="submit">Zamknij</button></form>
 </dialog>
 
-<script>
-(()=>{
- let installPrompt=null;
- const button=document.getElementById('szInstall');
- const info=document.getElementById('szInstallInfo');
- const mode=window.matchMedia('(display-mode: standalone)');
- const installed=()=>mode.matches||navigator.standalone===true;
- function refresh(){button.hidden=installed();info.textContent=installed()?'ScoreZone+ jest otwarty jako aplikacja.':'';}
- window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;refresh();});
- window.addEventListener('appinstalled',()=>{installPrompt=null;button.hidden=true;info.textContent='ScoreZone+ został zainstalowany.';});
- if(mode.addEventListener)mode.addEventListener('change',refresh);
- button.addEventListener('click',async()=>{
-  if(installPrompt){const prompt=installPrompt;installPrompt=null;try{await prompt.prompt();const choice=await prompt.userChoice;info.textContent=choice.outcome==='accepted'?'Zaakceptowano instalację.':'Instalacja anulowana.';}catch{info.textContent='Użyj menu przeglądarki, aby zainstalować aplikację.';}return;}
-  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  info.textContent=ios?'Otwórz stronę w Safari, wybierz Udostępnij → Do ekranu początkowego → Dodaj.':'Otwórz menu przeglądarki i wybierz Zainstaluj aplikację lub Dodaj do ekranu głównego, jeśli opcja jest dostępna.';
- });
- refresh();
- if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('ScoreZone Service Worker:',e));
-})();
-</script>
 <script>
 "use strict";
 
@@ -345,7 +323,6 @@ function losowyKod(){
 
 
 async function wyloguj(){
- try { await pushOff(); } catch(e) { komunikat("Nie udało się wyłączyć powiadomień przed wylogowaniem: "+e.message); return; }
  await sb.auth.signOut();
  location.href="index.html";
 }
@@ -1165,7 +1142,7 @@ function avatarURL(uid){
 function zaladujAvatary(){document.querySelectorAll("img[data-avatar-user]:not([data-loaded])").forEach(async img=>{img.dataset.loaded="1";const url=await avatarURL(img.dataset.avatarUser);if(!url||!img.isConnected)return;img.onload=()=>{img.hidden=false;};img.onerror=()=>{img.hidden=true;};img.src=url;});}
 new MutationObserver(zaladujAvatary).observe(document.body,{childList:true,subtree:true});
 async function odswiezAvatarNaglowka(){if(!user)return;const data=playerCards.get(user.id);el("profileOpen").innerHTML=avatarSZ(data?.avatar_id,user.id);}
-async function otworzMojProfil(){if(!user)return;const d=el("ownDialog");if(!d.open)d.showModal();await Promise.all([pokazProfil(),pokazStatystyki(),pushLoad()]);}
+async function otworzMojProfil(){if(!user)return;const d=el("ownDialog");if(!d.open)d.showModal();await Promise.all([pokazProfil(),pokazStatystyki()]);}
 async function przygotujAvatar(file){
  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20*1024*1024)throw new Error('Wybierz JPG, PNG lub WebP do 20 MB.');
  const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas');c.width=c.height=256;const side=Math.min(img.naturalWidth,img.naturalHeight);c.getContext('2d').drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,256,256);const blob=await new Promise(r=>c.toBlob(r,'image/webp',0.85));if(!blob||blob.type!=='image/webp')throw new Error('Przeglądarka nie obsługuje zapisu WebP.');return blob;}finally{URL.revokeObjectURL(url);}
@@ -1250,42 +1227,6 @@ function aktualizujOdliczanie(){
  if(host.textContent!==msg)host.textContent=msg;
 }
 setInterval(aktualizujOdliczanie,1000);
-
-const pushKey = "BOEvskcayHCFR1nA90skJE5mTyLfXIJ3hkESUM30oswGxej7t2zLf-Dgt_JzMBp_kqCJO-qOgky2fkN28CCXBfI";
-const pushFields = ["reminder_24h", "reminder_1h", "points_notification", "new_round", "announcements", "schedule_changes"];
-let pushReg=null, pushBusy=false;
-const pushButtons=['pushEnable','pushSave','pushDisable'];
-function pushLock(v){pushBusy=v; for(const id of pushButtons)el(id).disabled=v;}
-async function pushRegistration(){
- if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))throw new Error('Powiadomienia niedostępne. Na iPhonie otwórz aplikację z ekranu początkowego.');
- if(!pushReg){const r=await navigator.serviceWorker.register('/sw.js');pushReg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Service Worker nie jest gotowy.')),10000))]);}
- return pushReg;
-}
-async function pushLoad(){
- if(pushBusy)return;pushLock(true);const msg=el('pushMsg');
- try{const {data,error}=await sb.from('scorezone_notification_settings').select('*').eq('user_id',user.id).maybeSingle();if(error)throw error;
- for(const k of pushFields){el('push_'+k).checked=data?.[k]!==false;el('push_'+k).disabled=false;}
- const r=await pushRegistration();const sub=await r.pushManager.getSubscription();msg.textContent=sub?'Subskrypcja przeglądarki istnieje. Włącz ponownie, aby przypisać ją do konta.':'Powiadomienia na tym urządzeniu są wyłączone.';
- }catch(e){msg.textContent=e.message;}finally{pushLock(false);}
-}
-async function pushSave(enabled){const row={user_id:user.id,updated_at:new Date().toISOString()};for(const k of pushFields)row[k]=el('push_'+k).checked;if(enabled!==undefined)row.push_enabled=enabled;const {error}=await sb.from('scorezone_notification_settings').upsert(row,{onConflict:'user_id'});if(error)throw error;}
-async function pushEnable(){
- if(!pushReg)throw new Error('Otwórz ponownie profil, aby przygotować powiadomienia.');
- if(await Notification.requestPermission()!=='granted')throw new Error('Nie udzielono zgody na powiadomienia.');
- const bytes=Uint8Array.from(atob(pushKey.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
- let sub=await pushReg.pushManager.getSubscription();if(!sub)sub=await pushReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
- const j=sub.toJSON();const {error}=await sb.rpc('scorezone_register_push',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth_key:j.keys.auth});if(error)throw error;
- await pushSave(true);el('pushMsg').textContent='Powiadomienia włączone na tym urządzeniu.';
-}
-async function pushOff(){
- if(!('serviceWorker' in navigator))return;
- const r=await navigator.serviceWorker.getRegistration('/');if(!r)return;const sub=await r.pushManager.getSubscription();if(!sub)return;
- const {error}=await sb.rpc('scorezone_unregister_push',{p_endpoint:sub.endpoint});if(error)throw error;await sub.unsubscribe();
-}
-async function pushAction(fn){if(pushBusy)return;pushLock(true);try{await fn();}catch(e){el('pushMsg').textContent=e.message;}finally{pushLock(false);}}
-el('pushEnable').onclick=()=>pushAction(pushEnable);
-el('pushSave').onclick=()=>pushAction(async()=>{await pushSave();el('pushMsg').textContent='Ustawienia zapisane.';});
-el('pushDisable').onclick=()=>pushAction(async()=>{await pushOff();el('pushMsg').textContent='Powiadomienia wyłączone na tym urządzeniu.';});
 
 // Centrum meczowe – odczyt wyłącznie z Supabase.
 let mcManual=null, mcDraft=null, mcSaving=false;
