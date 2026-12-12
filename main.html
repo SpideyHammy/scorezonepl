@@ -240,6 +240,15 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 <div class="card"><label for="avatarFile">Wgraj własny avatar (JPG, PNG, WebP)</label><p class="small">Widoczny dla zalogowanych graczy. Nie używaj zdjęć zawierających prywatne dane.</p><input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" class="inputTxt"><button id="uploadAvatar" class="btnGreen" type="button">Wgraj zdjęcie</button><button id="deleteAvatar" class="btnDark" type="button">Usuń zdjęcie</button><p id="avatarMsg" role="status" class="small"></p></div>
 <div class="card"><h3>Motyw kolorystyczny</h3><div id="themeChoices" class="themeChoices"></div><label class="themePicker">🎨 Wybierz własny kolor<input id="themeCustom" type="color" value="#22ff88" aria-label="Wybierz własny kolor"></label><button id="themeSave" class="btnGreen" type="button">Zapisz motyw</button><p id="themeMsg" class="small" role="status"></p></div>
 </details>
+<div class="card" style="border:1px solid #ff4444">
+<button id="accountDeleteOpen" class="btnRed" style="width:100%" type="button" aria-expanded="false" aria-controls="accountDeleteConfirm">Usuń konto</button>
+<div id="accountDeleteConfirm" class="hidden">
+<h3 style="color:#ff6666">Czy na pewno chcesz usunąć konto?</h3>
+<p>Tej operacji nie można cofnąć. Stracisz profil, zdjęcie, typy i punkty.</p>
+<button id="accountDeleteYes" class="btnRed" type="button">Tak, usuń konto na zawsze</button>
+<button id="accountDeleteCancel" class="btnDark" type="button">Anuluj</button>
+</div><p id="accountDeleteMsg" role="status" class="small"></p>
+</div>
 </dialog>
 <dialog id="playerDialog"><form method="dialog"><button class="btnDark">Zamknij</button></form><div id="playerDetails"></div></dialog>
 <dialog id="matchDialog" aria-label="Centrum meczowe"><div class="ekHead"><form method="dialog"><button class="btnDark">Zamknij</button></form><button class="btnDark" onclick="mcLoad(true)">Odśwież dane</button></div><div id="mcHeader"></div><button id="mcEditBtn" class="btnGreen hidden" onclick="mcEdit()">Edytuj centrum meczowe</button><section id="mcEditor" class="hidden"></section><p id="mcNotice" class="small" role="status"></p><nav class="tabs" id="mcTabs"><button data-tab="overview">Przegląd</button><button data-tab="stats">Statystyki</button><button data-tab="lineups">Składy</button><button data-tab="h2h">H2H</button></nav><section id="mcBody"></section></dialog>
@@ -1346,6 +1355,36 @@ el('themeCustom').oninput=e=>themeApply(e.target.value);
 async function themeLoad(){try{const {data,error}=await sb.from('scorezone_user_themes').select('accent').eq('user_id',user.id).maybeSingle();if(error)throw error;themeApply(data?.accent||themeColors[0]);}catch{el('themeMsg').textContent='Nie udało się pobrać motywu z bazy.';}}
 el('themeSave').onclick=async()=>{if(!user)return;const b=el('themeSave');b.disabled=true;try{const {error}=await sb.from('scorezone_user_themes').upsert({user_id:user.id,accent:themeCurrent},{onConflict:'user_id'});if(error)throw error;el('themeMsg').textContent='Motyw zapisany.';}catch{el('themeMsg').textContent='Nie zapisano motywu. Sprawdź połączenie i konfigurację Supabase.';}finally{b.disabled=false;}};
 themeApply(themeCurrent);
+
+
+let accountDeleting=false;
+function accountDeletePanel(open){
+ el('accountDeleteConfirm').classList.toggle('hidden',!open);
+ el('accountDeleteOpen').setAttribute('aria-expanded',String(open));
+ el('accountDeleteMsg').textContent='';
+}
+el('accountDeleteOpen').onclick=()=>{if(!accountDeleting)accountDeletePanel(true);};
+el('accountDeleteCancel').onclick=()=>{if(!accountDeleting)accountDeletePanel(false);};
+el('ownDialog').addEventListener('close',()=>{if(!accountDeleting)accountDeletePanel(false);});
+el('accountDeleteYes').onclick=async()=>{
+ if(accountDeleting||!user)return;
+ if(!navigator.onLine){el('accountDeleteMsg').textContent='Połącz się z internetem.';return;}
+ accountDeleting=true;
+ const ids=['accountDeleteOpen','accountDeleteYes','accountDeleteCancel'];
+ ids.forEach(id=>el(id).disabled=true);
+ el('accountDeleteMsg').textContent='Usuwanie konta...';
+ try{
+  const {data,error}=await sb.functions.invoke('delete-account',{body:{confirm:true}});
+  if(error||data?.success!==true)throw new Error('Nie potwierdzono usunięcia konta.');
+  try{localStorage.removeItem(kluczKolejki());}catch{}
+  try{await sb.auth.signOut({scope:'local'});}catch{}
+  location.replace('index.html');
+ }catch{
+  el('accountDeleteMsg').textContent='Nie potwierdzono usunięcia konta. Sprawdź połączenie lub skontaktuj się z administracją.';
+  accountDeleting=false;
+  ids.forEach(id=>el(id).disabled=false);
+ }
+};
 
 start();
 </script>
