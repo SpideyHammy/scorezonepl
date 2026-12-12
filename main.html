@@ -229,6 +229,12 @@ body{font-family:Arial,sans-serif;background:#111;color:#fff;margin:0;padding:15
 <label><input type="checkbox" id="annEnabled"> Włącz ogłoszenie</label><input id="annTitle" class="inputTxt" maxlength="150" placeholder="Tytuł"><textarea id="annText" class="inputTxt" maxlength="2000" placeholder="Treść"></textarea>
 <label><input type="checkbox" id="maintEnabled"> Przerwa techniczna</label><textarea id="maintText" class="inputTxt" maxlength="1000"></textarea><button id="saveSettings" class="btnGreen" onclick="zapiszUstawienia()">Zapisz ustawienia</button></details>
 <details><summary>Użytkownicy</summary><button class="btnDark" onclick="pobierzAdminUsers()">Odśwież</button><p id="userCount"></p><input id="userSearch" class="inputTxt" placeholder="Szukaj nicku lub e-maila" oninput="rysujAdminUsers()"><div id="adminUsers"></div></details>
+<details><summary>Zarządzanie ligami</summary>
+<p class="small">Dostęp administratora nie oznacza członkostwa. Korekty dotyczą wyłącznie wybranej ligi.</p>
+<button class="btnDark" onclick="adminLeagueList()">Pobierz / odśwież ligi</button>
+<label for="adminLeagueSelect">Wybierz ligę</label><select id="adminLeagueSelect" class="inputTxt" onchange="adminLeagueLoad()"><option value="">Wybierz ligę</option></select>
+<p id="adminLeagueStatus" role="status" class="small"></p><div id="adminLeaguePlayers"></div>
+<h3>Historia zmian punktów ligi</h3><div id="adminLeagueHistory"></div></details>
 <details><summary>Historia administratorów</summary><button class="btnDark" onclick="pobierzLogi(false)">Odśwież</button><div id="adminLogs"></div></details>
 <details><summary>Historia synchronizacji</summary><button class="btnDark" onclick="pobierzLogi(true)">Odśwież</button><div id="syncLogs"></div></details>
 </dialog><dialog id="ownDialog"><form method="dialog"><button class="btnDark">Zamknij profil</button></form><section id="tabProfil" ><div class="card"><h3>Mój profil</h3><div id="ownProfile"></div></div></section>  <section id="tabStatystyki" >
@@ -1385,6 +1391,49 @@ el('accountDeleteYes').onclick=async()=>{
   ids.forEach(id=>el(id).disabled=false);
  }
 };
+
+let leagueAdminRequest=0, leagueAdminSaving=false;
+async function adminLeagueList(){
+ if(!czyAdmin||leagueAdminSaving)return;
+ const req=++leagueAdminRequest, s=el('adminLeagueSelect'), old=s.value;
+ el('adminLeagueStatus').textContent='Ładowanie lig...';
+ const {data,error}=await sb.rpc('scorezone_admin_leagues');
+ if(req!==leagueAdminRequest)return;
+ if(error){el('adminLeagueStatus').textContent=error.message;return;}
+ s.replaceChildren(new Option('Wybierz ligę',''),...(data||[]).map(l=>new Option(l.name+' • '+l.member_count+' graczy • '+(l.is_member?'Członek':'Administrator bez członkostwa'),String(l.id))));
+ s.value=old; if(!s.value)s.value='';
+ await adminLeagueLoad();
+}
+async function adminLeagueLoad(){
+ if(!czyAdmin||leagueAdminSaving)return;
+ const req=++leagueAdminRequest,id=el('adminLeagueSelect').value,h=el('adminLeaguePlayers'),hist=el('adminLeagueHistory'),msg=el('adminLeagueStatus');
+ h.replaceChildren();hist.replaceChildren();msg.textContent=id?'Ładowanie...':'Wybierz ligę.';if(!id)return;
+ const [players,history]=await Promise.all([sb.rpc('scorezone_admin_league_players',{p_league_id:id}),sb.rpc('scorezone_admin_league_history',{p_league_id:id})]);
+ if(req!==leagueAdminRequest)return;
+ msg.textContent=players.error?.message||'';
+ for(const p of players.data||[]){
+ const row=document.createElement('div');row.className='tabelaBox';
+ const name=document.createElement('b');name.textContent=p.nickname;
+ const info=document.createElement('p');info.className='small';info.textContent='Główne: '+p.main_points+' • Korekta ligi: '+p.league_bonus+' • Razem w lidze: '+p.league_points;
+ const b=document.createElement('button');b.className='btnDark';b.textContent='Edytuj punkty ligi';b.onclick=()=>adminLeagueEdit(id,p);row.append(name,info,b);h.append(row);
+ }
+ if(!players.error&&!players.data?.length)h.textContent='Brak graczy.';
+ if(history.error){hist.textContent=history.error.message;return;}
+ for(const r of history.data||[]){const row=document.createElement('div');row.className='tabelaBox';const title=document.createElement('b');title.textContent=(r.nickname||'Gracz')+' • '+r.old_points+' → '+r.new_points;const info=document.createElement('p');info.className='small';info.textContent=dataPL(r.created_at)+' • '+(r.admin_nickname||'Administrator')+' • '+(r.reason||'');row.append(title,info);hist.append(row);}
+ if(!history.data?.length)hist.textContent='Brak zmian.';
+}
+async function adminLeagueEdit(id,p){
+ if(!czyAdmin||leagueAdminSaving||el('adminLeagueSelect').value!==id)return;
+ const raw=prompt('Nowa korekta punktów tylko w tej lidze (np. 5 lub -3; 0 usuwa korektę):',String(p.league_bonus??0));
+ if(raw===null)return;const n=Number(raw);if(!/^-?\d+$/.test(raw.trim())||!Number.isInteger(n)||n<-2147483648||n>2147483647){alert('Wpisz poprawną liczbę całkowitą.');return;}
+ const reason=prompt('Powód zmiany punktów:');if(reason===null||!reason.trim())return;
+ if(!confirm('Zapisać korektę '+n+' pkt dla '+p.nickname+' tylko w tej lidze?'))return;
+ leagueAdminSaving=true;el('adminLeagueSelect').disabled=true;
+ try{const {error}=await sb.rpc('scorezone_admin_league_points',{p_league_id:id,p_user_id:p.user_id,p_points:n,p_reason:reason.trim()});if(error)throw error;}
+ catch(e){el('adminLeagueStatus').textContent='Błąd zapisu: '+e.message;return;}
+ finally{leagueAdminSaving=false;el('adminLeagueSelect').disabled=false;}
+ await adminLeagueLoad();if(String(wybranaTabelaId)===id)await pokazSzczegolyTabeli(id);
+}
 
 start();
 </script>
