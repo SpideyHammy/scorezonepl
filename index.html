@@ -274,7 +274,7 @@ button:disabled{
 </h2>
 
 <p class="verifyInfo">
- Kod weryfikacyjny został zamówiony na adres:
+ Adres e-mail do weryfikacji:
  <br>
  <strong id="verifyEmail"></strong>
 </p>
@@ -561,6 +561,15 @@ el("registerForm").addEventListener(
  });
 
  if(error)throw error;
+
+ if(!data.user){
+  throw new Error("Supabase nie zwrócił danych konta.");
+ }
+
+ if(Array.isArray(data.user.identities) &&
+    data.user.identities.length === 0){
+  throw new Error("Nie można zarejestrować tego adresu. Spróbuj się zalogować lub użyj innego adresu.");
+ }
 
  if(data.session){
 
